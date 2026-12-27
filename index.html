@@ -210,11 +210,15 @@
       font-display: swap;
       src: url('data:font/woff;base64,d09GRk9UVE8AAAP4AAkAAAAACDQAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAABDRkYgAAAA4AAAARwAAAPF9mPrZk9TLzIAAAH8AAAASAAAAGBqGWRLY21hcAAAAkQAAABJAAAAbAGWAkdoZWFkAAACkAAAADQAAAA2L7aCSmhoZWEAAALEAAAAGwAAACQDIgGaaG10eAAAAuAAAAAdAAAAJBGUAABtYXhwAAADAAAAAAYAAAAGAAlQAG5hbWUAAAMIAAAA5AAAAlsSu9+1cG9zdAAAA+wAAAAMAAAAIAADAAB42mNkYGFkYGRk5HXOyMzJCUpNL81JLAIJaPyQZvghw/RDlvmHHEv375ifW368YZVlYGBo5geRUwS7ZRkYmI8KMfAwMvJIyqlqaevo6ukbGIalFhVn5ucpGOgZgo1UgJqJbH5xQWJyanJGZk56aSUDAwNjN2MPYy9jH2M/4wTGiYyTGDiZGBgZWBjYGbwZ7jJqMjYycTO1Mkv/eMP3Q4Xvx5v3PzpEf6h0s3ars/5R6WZV7xZ9D+aod7N242C/70bWwffjTffPAJy6kFT+UEGS+qPyHsGhrgzf9xhUF6kT9hMuNt/3A/h8RxL7PbK5GCH//QA1wwA1jlDM/n2gW/T7ATDv9wGwS36o/OigS8xgpJwBshlveAAAe3hfs3jaY2BmfMH4hYGVgYGpi2k3AwNDD4RmvM9gyMjEgAoYkTkRERERDA4MCgyVzAr/LRgYmPYwnICpYfzCtIdBgUGBgQEAkEsNJ3jabcyxDUUAAEXRI5QKhQGMJlEg0Sr+FD/RicJsJnkSLbc8xUWhVKBW6dFqlCp0BqPJbLH6JXxrrpw5c+TIni3/5/fqBg8wF88AAAB42mNgZGBgYGRgKPE+fDee3+YrAzPzCwYGBobnofN3I+j/FoxfmPYwMDAwMzCBRAFxfQ0KeNpjYGRgYFb4b8HAwBTBAAGMDKiAEwAxpwHAAHjaY4pgYGCcwMDAFAHBDCcYGBh1EHwQBgBIgAOjAAAAAABQAAAJAAB42nXOPWvCUBTG8f81iTGv6iLiUC7SpYuY1Y4Z3Rx0dggauBiIuPRT+Anar1pMT8sR7RkuP7gP5zzA3Hxi+BnDm9gQdO9teoQMxR5DrmKfjFdxQEIj7pOyFodq50A5Uo6VE+VUOVPOlUeq57jr6WH8qGv9LjbEBOIeOROxxwtfYp8ZhThgwoe4z5SdOFQ7B8qRcqycKKfKmXKuPFI9x7ee5bF2jpIjNQ63qQ4Xt2/ZUHHggmNP22Xs79dfFvsk9pi6y2yr9lw3J7tcFGypaDlT03DCsmRBYVf31yyr/y9+A6hTOTl42mNgZsALAAB9AAQ=') format('woff');
     }
-    #tagline { position: relative; display: inline-flex; align-items: center; gap: .5em; margin-top: .3em; color: #f9eff6; font-size: clamp(14px, 1.09vw, 16px); line-height: 1.55; text-shadow: 0 2px 0 #150f26, 0 1px 8px #09091b; transform-origin: left center; transition: transform .45s var(--spring), text-shadow .32s; }
+    #tagline { position: relative; display: inline-flex; align-items: center; gap: .5em; margin-top: .3em; color: #f9eff6; font-size: clamp(14px, 1.09vw, 16px); line-height: 1.55; text-shadow: 0 2px 0 #150f26, 0 1px 8px #09091b; }
     #tagline.pixel { font: 20px/1.25 Chill, monospace; letter-spacing: .04em; margin-top: 4px; }
+    .letters { position: relative; white-space: pre; }
+    .letter { display: inline-block; }
+    .letter > span { display: inline-block; pointer-events: none; transform-origin: 50% 54%; transition: transform .36s cubic-bezier(.22,1.42,.31,1); }
+    .letters.waving .letter > span { transition-duration: .2s; }
+    #tagline::before, #tagline::after { translate: var(--heart-shift, 0) 0; transition: translate .25s var(--ease); }
     #tagline::after { content: ''; width: .72em; height: .64em; background: var(--accent); clip-path: polygon(0 17%,14% 17%,14% 0,43% 0,43% 17%,57% 17%,57% 0,86% 0,86% 17%,100% 17%,100% 50%,86% 50%,86% 67%,72% 67%,72% 83%,57% 83%,57% 100%,43% 100%,43% 83%,28% 83%,28% 67%,14% 67%,14% 50%,0 50%); }
-    #tagline::before { content: ''; position: absolute; top: 43%; left: calc(100% - .46em); width: 4px; height: 4px; opacity: 0; box-shadow: -9px -8px #ffbad7, 4px -11px #fff, 11px -3px #cbb4ff, 9px 6px #a8d8ff, -2px 9px #fff4d5, -12px 5px #ffafc7; pointer-events: none; }
-    #tagline:is(:hover,:active) { transform: scale(1.23); text-shadow: 0 2px 0 #542841, 0 0 9px var(--accent); }
+    #tagline::before { content: ''; position: absolute; top: 43%; left: calc(100% - .46em); width: 4px; height: 4px; opacity: 0; box-shadow: -9px -8px, 4px -11px, 11px -3px, 9px 6px, -2px 9px, -12px 5px; pointer-events: none; }
     #tagline:is(:hover,:active)::before { animation: pixelPop .94s steps(7) infinite; }
     #tagline:is(:hover,:active)::after { animation: pixelBeat .94s steps(4) infinite; }
     .scene-paused #tagline:is(:hover,:active)::before, .scene-paused #tagline:is(:hover,:active)::after { animation-play-state: paused; }
@@ -321,8 +325,29 @@
     .cue::before { content: ''; pointer-events: none; position: absolute; inset: -31% -60%; background: radial-gradient(ellipse, #09071794 0%, transparent 73%); z-index: -1; }
     .cue span { font-size: 10px; letter-spacing: .28em; text-transform: uppercase; margin-right: -.28em; }
     .cue .i { width: 23px; height: 19px; animation: nudge 2.7s ease-in-out infinite; }
+    #passage {
+      --screen: 100vh; --travel: clamp(640px, 136vh, 1520px);
+      position: relative; height: calc(var(--screen) + var(--travel)); margin-bottom: calc(-1 * var(--screen));
+      pointer-events: none; user-select: none;
+    }
+    @supports (height: 100dvh) {
+      #passage { --screen: 100dvh; --travel: clamp(640px, 136svh, 1520px); }
+    }
+    .reel { position: sticky; top: 0; overflow: hidden; height: var(--screen); isolation: isolate; background: #080610; }
+    .reel::before { content: ''; position: absolute; z-index: 1; inset: 0 0 auto; height: 26%; background: linear-gradient(#060512, transparent); opacity: var(--dusk, 1); }
+    .reel canvas { width: 100%; height: 100%; position: absolute; inset: 0; }
+    .reel::after { content: ''; position: absolute; left: calc(50% - 36px); bottom: max(6%, env(safe-area-inset-bottom)); width: 72px; height: 2px; border-radius: 2px; opacity: var(--guide, 0); background: linear-gradient(90deg, #fff5ef var(--progress, 0%), #fff4 var(--progress, 0%)); box-shadow: 0 1px 8px #260e2699; }
+    .destinations { position: relative; }
+    #passage:not([hidden]) + .destinations { min-height: 100vh; min-height: 100dvh; }
+    .in-passage .destinations { pointer-events: none; }
+    .in-passage .section-title { opacity: var(--heading, 0); }
+    .in-passage #highlights-title { transform: var(--title-motion, none); }
+    .in-passage .section-title .star { opacity: var(--spark, 0); }
+    .in-passage .highlights, .in-passage .contact { opacity: var(--reveal, 0); translate: 0 var(--lift, 12vh); }
+    .in-passage .highlights { scale: var(--spread, .95); transform-origin: 50% 0; }
+    .in-passage.showing-links .destinations { pointer-events: auto; }
     .more { padding: clamp(48px, 8vh, 100px) 0 clamp(52px, 8vh, 90px); }
-    .section-title { display: flex; align-items: center; gap: .38em; font-weight: 700; font-size: clamp(34px, 4.2vw, 65px); letter-spacing: -.06em; line-height: 1.3; }
+    .section-title { display: flex; align-items: center; gap: .38em; font-weight: 800; font-size: clamp(34px, 4.2vw, 65px); letter-spacing: -.06em; line-height: 1.3; }
     .section-title .star { width: .5em; }
     .highlights { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 19px; margin-top: 34px; }
     .highlight {
@@ -609,7 +634,7 @@
       .custom-pointer, .custom-pointer * { cursor: revert !important; }
       .cursor, #snow { display: none; }
       .dashboard, [data-reveal], .tile-content > *, .copy-links > * { opacity: 1 !important; transform: none !important; }
-      #tagline:is(:hover,:active) { transform: none; }
+      .letter > span { transform: none !important; }
       .track-window.long { white-space: normal; mask-image: none; overflow-wrap: anywhere; }
       .track-window.long .track-title { text-shadow: none; }
     }
@@ -734,7 +759,7 @@
       </span>
     </span>
   </button>
-  <span class="sr-only" id="gate-help">Nhấn giữ chuột, chạm giữ hoặc giữ phím Enter hay Space trong 2 giây để vào và phát nhạc. Thả sớm để hủy. Nhấn Escape để vào trong im lặng.</span>
+  <span class="sr-only" id="gate-help">Nhấn giữ chuột, chạm giữ hoặc giữ phím Enter hay Space trong 2 giây. <span id="sound-hint">Âm thanh vang dần khi giữ. </span>Nhạc bắt đầu khi vào trang. Thả sớm để hủy. Nhấn Escape để vào trong im lặng.</span>
   <main id="page" inert>
     <section class="hero" id="home" aria-label="Trang cá nhân">
       <div class="volume-box" data-intro>
@@ -816,15 +841,23 @@
       </div>
       <a class="cue" data-intro href="#elsewhere" aria-label="Cuộn tới các liên kết nổi bật"><span lang="en">Scroll</span><svg class="i" aria-hidden="true"><use href="#chevron"/></svg></a>
     </section>
-    <section id="elsewhere" class="more" aria-labelledby="highlights-title">
-      <h2 class="section-title" data-reveal><span id="highlights-title">Liên kết nổi bật</span><svg class="star" aria-hidden="true"><use href="#spark"/></svg></h2>
-      <div class="highlights"></div>
-    </section>
-    <footer id="contact" class="contact" data-reveal>
-      <h2 lang="en">Dm me for more details</h2>
-      <div class="copy-links"></div>
-      <a class="back-top round magnetic" href="#home" aria-label="Lên đầu trang"><svg class="i" aria-hidden="true"><use href="#chevron"/></svg></a>
-    </footer>
+    <div id="passage" aria-hidden="true" hidden>
+      <div class="reel">
+        <canvas id="reel-art"></canvas>
+        <canvas id="reel-type"></canvas>
+      </div>
+    </div>
+    <div class="destinations">
+      <section id="elsewhere" class="more" aria-labelledby="highlights-title">
+        <h2 class="section-title"><span id="highlights-title">Liên kết nổi bật</span><svg class="star" aria-hidden="true"><use href="#spark"/></svg></h2>
+        <div class="highlights"></div>
+      </section>
+      <footer id="contact" class="contact">
+        <h2 lang="en">Dm me for more details</h2>
+        <div class="copy-links"></div>
+        <a class="back-top round magnetic" href="#home" aria-label="Lên đầu trang"><svg class="i" aria-hidden="true"><use href="#chevron"/></svg></a>
+      </footer>
+    </div>
   </main>
   <div id="toast" role="status" aria-live="polite" aria-atomic="true"><svg class="star" aria-hidden="true"><use href="#spark"/></svg><span></span></div>
   <dialog class="copy-dialog" aria-labelledby="copy-label">
@@ -843,7 +876,7 @@
       website: 'https://nguyenparis.id.vn',
       email: 'nguyendz290@gmail.com',
       visitEndpoint: 'https://nguyenparis-visits.nguyendz290.workers.dev/visit',
-      images: { background: '', avatar: '', logo: '', discordBanner: '' },
+      images: { background: '', avatar: './media/avatar/avatar.png', logo: '', discordBanner: '' },
       social: {
         discord: 'https://discord.com/users/616194434765291540',
         locket: 'https://locket.cam/nguyendzvcut',
@@ -868,10 +901,11 @@
       ],
       colorCycleSeconds: 24,
       volume: 38,
+      holdSound: true,
       tracks: [
-        { title: 'Midnight Bloom', subtitle: 'Ambient lo-fi', src: '', cover: '', bpm: 80, scene: 'city' },
-        { title: 'Silver Lake', subtitle: 'Dream ambient', src: '', cover: '', bpm: 72, scene: 'lake' },
-        { title: 'When the Last Petal Falls', subtitle: 'Night lo-fi', src: '', cover: '', bpm: 75, scene: 'twilight' }
+        { title: 'Midnight Bloom', subtitle: 'Ambient lo-fi', src: './media/music/01.mp3', cover: '', bpm: 80, scene: 'city' },
+        { title: 'Silver Lake', subtitle: 'Dream ambient', src: './media/music/02.mp3', cover: '', bpm: 72, scene: 'lake' },
+        { title: 'When the Last Petal Falls', subtitle: 'Night lo-fi', src: './media/music/03.mp3', cover: '', bpm: 75, scene: 'twilight' }
       ]
     };
 
@@ -1006,13 +1040,60 @@
         toast.classList.add('visible');
         toastTimer = setTimeout(() => toast.classList.remove('visible'), 2350);
       }
+      function letterWave(tagline) {
+        const line = el('span', 'letters');
+        line.setAttribute('role', 'group');
+        line.setAttribute('aria-label', tagline.textContent);
+        const slots = Array.from(tagline.textContent, char => {
+          const slot = el('span', 'letter');
+          slot.setAttribute('aria-hidden', 'true');
+          slot.append(el('span', '', char));
+          line.append(slot);
+          return slot;
+        });
+        tagline.replaceChildren(line);
+        let last = -1;
+        function reset() {
+          last = -1;
+          line.classList.remove('waving');
+          tagline.style.removeProperty('--heart-shift');
+          for (const slot of slots) slot.firstChild.style.removeProperty('transform');
+        }
+        function pointAt(event) {
+          if (reduce.matches || !event.isPrimary) return;
+          if (event.buttons && event.pointerType === 'mouse') { reset(); return; }
+          const hit = event.type === 'pointermove' && event.pointerType !== 'mouse'
+            ? document.elementFromPoint(event.clientX, event.clientY) : event.target;
+          const index = slots.indexOf(hit);
+          if (index === last) return;
+          if (index < 0 || slots[index].textContent === ' ') { reset(); return; }
+          last = index;
+          const growth = slots.map((slot, i) => slot.textContent === ' ' ? 0 : .75 * Math.exp(-((i - index) ** 2) / .98));
+          const extra = slots.map((slot, i) => slot.firstChild.offsetWidth * growth[i]);
+          let shift = -extra.slice(0, index).reduce((sum, n) => sum + n, 0) - extra[index] / 2;
+          line.classList.add('waving');
+          slots.forEach((slot, i) => {
+            const dx = shift + extra[i] / 2, dy = -.27 * growth[i];
+            slot.firstChild.style.transform = `translate(${dx.toFixed(2)}px,${dy.toFixed(3)}em) scale(${(1 + growth[i]).toFixed(3)})`;
+            shift += extra[i];
+          });
+          tagline.style.setProperty('--heart-shift', `${shift.toFixed(2)}px`);
+        }
+        for (const type of ['pointerover', 'pointermove', 'pointerdown']) line.addEventListener(type, pointAt, { passive: true });
+        for (const type of ['pointercancel', 'pointerleave']) line.addEventListener(type, reset);
+        line.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') reset(); });
+        window.addEventListener('blur', reset);
+        reduce.addEventListener('change', reset);
+      }
       function populate() {
+        $('#sound-hint').hidden = !config.holdSound || !config.volume;
         $('#full-name').textContent = config.name;
         nameNode.textContent = config.name;
         const tagline = $('#tagline');
         tagline.textContent = config.tagline;
         tagline.classList.toggle('pixel', config.tagline === 'chill guy');
         tagline.hidden = !config.tagline;
+        if (tagline.classList.contains('pixel')) letterWave(tagline);
         $('#city').textContent = config.location;
         $('#handle').textContent = config.discord.tag;
         $('.handle').setAttribute('aria-label', 'Sao chép tên Discord ' + config.discord.tag);
@@ -2765,6 +2846,92 @@
         output.connect(context.destination);
         updateLevel();
       }
+      let gateAudio;
+      function chargeSound(hold) {
+        if (!config.holdSound || engine.muted || !engine.level) return;
+        if (!engine.output) {
+          const effect = new Audio('./media/hold.mp3');
+          effect.volume = engine.level;
+          gateAudio = { effect };
+          effect.play().catch(() => {});
+          return;
+        }
+        const context = engine.context;
+        const start = () => {
+          if (entryHold !== hold || context.state !== 'running' || gateAudio || document.hidden) return;
+          const elapsed = (performance.now() - hold.start) / 1000;
+          const remaining = gateDuration / 1000 - elapsed;
+          if (remaining < .14) return;
+          const now = context.currentTime, end = now + remaining;
+          const bus = context.createGain(), voices = [];
+          bus.gain.setValueAtTime(0, now);
+          bus.gain.linearRampToValueAtTime(.26, now + Math.min(.18, remaining * .25));
+          bus.gain.exponentialRampToValueAtTime(.94, end);
+          bus.gain.setTargetAtTime(0, end, .055);
+          bus.connect(engine.output);
+          const tone = (from, to, strength) => {
+            const source = context.createOscillator(), level = context.createGain();
+            source.frequency.setValueAtTime(mix(from, to, elapsed / (remaining + elapsed)), now);
+            source.frequency.exponentialRampToValueAtTime(to, end);
+            level.gain.value = strength;
+            source.connect(level).connect(bus);
+            source.start(now);
+            source.stop(end + .32);
+            voices.push(source);
+          };
+          tone(131, 261.63, .084);
+          tone(197, 393.4, .04);
+          tone(392, 785, .016);
+          const air = context.createBuffer(1, Math.floor(context.sampleRate * .4), context.sampleRate);
+          const samples = air.getChannelData(0);
+          for (let i = 0; i < samples.length; i++) samples[i] = (Math.random() - .5) * .52;
+          const wind = context.createBufferSource(), sweep = context.createBiquadFilter();
+          wind.buffer = air;
+          wind.loop = true;
+          sweep.type = 'bandpass';
+          sweep.Q.value = 1.7;
+          sweep.frequency.setValueAtTime(480, now);
+          sweep.frequency.exponentialRampToValueAtTime(2600, end);
+          wind.connect(sweep).connect(bus);
+          wind.start(now);
+          wind.stop(end + .35);
+          wind.onended = () => bus.disconnect();
+          voices.push(wind);
+          gateAudio = { bus, voices };
+        };
+        if (context.state === 'running') start();
+        else context.resume().then(start).catch(() => {});
+      }
+      function releaseCharge(complete) {
+        if (!gateAudio) return;
+        const { bus, voices, effect } = gateAudio;
+        gateAudio = null;
+        if (effect) {
+          if (!complete || effect.readyState < 2) effect.pause();
+          else if (effect.currentTime < 1.9) effect.currentTime = 2;
+          return;
+        }
+        const context = engine.context, at = context.currentTime;
+        if (!complete || context.state !== 'running') {
+          const gain = bus.gain, value = gain.value;
+          gain.cancelScheduledValues(at);
+          gain.setValueAtTime(value, at);
+          gain.linearRampToValueAtTime(0, at + .045);
+          for (const source of voices) source.stop(at + .055);
+          return;
+        }
+        for (const ratio of [1, 2.007, 3.16]) {
+          const bell = context.createOscillator(), ring = context.createGain();
+          bell.frequency.value = 784 * ratio;
+          ring.gain.setValueAtTime(0, at);
+          ring.gain.linearRampToValueAtTime(.088 / (ratio * ratio), at + .016);
+          ring.gain.exponentialRampToValueAtTime(.00001, at + 1.38 / ratio);
+          bell.connect(ring).connect(engine.output);
+          bell.onended = () => ring.disconnect();
+          bell.start(at);
+          bell.stop(at + 1.4 / ratio);
+        }
+      }
       function showPlayerState() {
         const playing = engine.playing;
         player.dataset.cursor = playing ? 'PAUSE' : 'PLAY';
@@ -2929,7 +3096,6 @@
         engine.duration = engine.local ? 0 : 192 * 60 / bpm();
         if (engine.local) {
           audio.src = track.src;
-          audio.load();
         } else if (audio.hasAttribute('src')) {
           audio.removeAttribute('src');
           audio.load();
@@ -3438,6 +3604,231 @@
         pointer.vy *= Math.exp(-dt * .026);
       }
 
+      function eveningLake(ctx, w, h) {
+        const random = seededRandom(3989), shore = .653 * h, sun = w * .38, unit = Math.min(w * 1.45, h);
+        ctx.fillStyle = ramp(ctx, 0, 0, 0, shore, ['#121034', '#352773', '#9659ba', '#ee7eaa', '#ffc47f']);
+        ctx.fillRect(0, 0, w, h);
+        glow(ctx, sun, shore * .77, w * .59, h * .45, '#ff9573', .61);
+        glow(ctx, w * .84, h * .24, w * .38, h * .41, '#7368ff', .72);
+        starField(ctx, w, h * .52, random, Math.ceil(w * h / 720), 1.6, '#fff5ff');
+        const r = Math.min(w * .122, h * .084);
+        lunarDisc(ctx, sun, h * .37, r, '#ffebcc');
+        for (let i = 0; i < 90; i++) {
+          const x = random(0, w), y = random(.2, .54) * h;
+          glow(ctx, x, y, random(.028, .24) * w, random(1, 8), i % 3 ? '#ffe9df' : '#ec93ff', random(.04, .29));
+        }
+        const layers = ['#a85d95', '#704889', '#483071', '#281d4e', '#171638'];
+        layers.forEach((color, i) => {
+          const line = x => {
+            const valley = .15 * Math.abs(x - .438) + .048 * Math.sin(x * 10 + i * 2);
+            return h * (.452 + i * .046 - valley + .19 * fractal(5.4 * x, i + 37));
+          };
+          ridge(ctx, w, shore, line, color, i * i * 1.46, random, 1.72);
+          glow(ctx, sun, shore, w * .64, h * .162, '#ffaeac', .54);
+        });
+        const templeX = .737 * w, templeY = shore - .044 * unit;
+        glow(ctx, templeX, templeY - .133 * unit, unit * .31, unit * .23, '#ffcab4', .61);
+        pagoda(ctx, templeX, templeY, unit * .287, '#1d1231');
+        for (const sign of [-1, 1]) {
+          pagoda(ctx, templeX + sign * unit * .097, templeY + unit * .02, unit * .107, '#221834');
+        }
+        ridge(ctx, w, shore + 1, x => shore - unit * (.016 + .066 * Math.exp(-((x - .74) ** 2) * 51) + .036 * fractal(x * 13, 29)), '#14102c', 14, random, 2);
+        for (let i = 0; i < w * .19; i++) {
+          const x = random(0, w), y = shore - random(2, 15);
+          const rad = random(.64, 2.33);
+          if (noise(x * .018, 62) < -.18) continue;
+          glow(ctx, x, y, rad * 6, rad * 4, '#ff9664', .72);
+          disc(ctx, x, y, rad, '#ffe6a6');
+        }
+        const depth = h - shore, res = ctx.canvas.height / h;
+        ctx.save();
+        ctx.translate(0, 2 * shore);
+        ctx.scale(1, -1);
+        ctx.drawImage(ctx.canvas, 0, (shore - depth) * res, ctx.canvas.width, depth * res, 0, shore - depth, w, depth);
+        ctx.restore();
+        ctx.fillStyle = ramp(ctx, 0, shore, 0, h, ['#39134365', '#4c287894', '#140e2fd9']);
+        ctx.fillRect(0, shore, w, depth);
+        for (let i = 0; i < w * 5; i++) {
+          const v = random(), x = random(0, w), length = random(2, 29) * (v + .18);
+          ctx.fillStyle = i % 2 ? '#ffd6ee22' : '#05082245';
+          ctx.fillRect(x, shore + v * depth, length, random(.27, 1.7));
+        }
+        glow(ctx, sun, shore + depth * .36, r * 1.74, depth, '#ff9b92', .7);
+        for (let i = 0; i < 870; i++) {
+          const d = random(), k = random(-1, 1), y = shore + depth * d;
+          const x = sun + k * r * (.46 + d * 1.86);
+          ctx.globalAlpha = (1 - k * k) * random(.05, .73) * (1 - .8 * d);
+          ctx.fillStyle = i % 2 ? '#fff2bd' : '#ffb4aa';
+          ctx.fillRect(x, y, random(3, 22) * (.38 + d), random(.5, 2.13));
+        }
+        ctx.globalAlpha = 1;
+        const branch = (points, size) => sakuraBranch(ctx, points.map((n, i) => n * (i % 2 ? h : w)), size * 1.12, size, 1.18, random, true);
+        const bloom = clamp(w / 69, 10, 24);
+        branch([-.02, .45, .05, .29, .117, .248, .167, .16, .24, .17, .286, .14], bloom);
+        branch([-.01, .13, .08, .057, .19, .093, .275, .027, .324, .054, .421, .038], bloom * 1.14);
+        branch([1.02, .29, .94, .238, .917, .144, .83, .116, .746, .047, .7, .077, .603, .034], bloom * 1.09);
+        branch([1.01, .965, .911, .86, .865, .868, .82, .82], bloom * 1.2);
+        branch([-.03, .84, .09, .906, .145, .885, .245, .933, .3, .913], bloom * 1.34);
+        ctx.fillStyle = ramp(ctx, 0, .72 * h, 0, h, ['#04051100', '#09071aab']);
+        ctx.fillRect(0, .72 * h, w, .28 * h);
+      }
+      const passage = $('#passage'), reel = $('.reel'), links = $('.destinations');
+      const reelArt = $('#reel-art'), reelType = $('#reel-type');
+      const passageTitle = $('#highlights-title');
+      const panorama = el('canvas');
+      let film, lettering, geometry, frameKey, previousStep = -1, reelVisible = false, lastReelTime = -1;
+      function fitLettering() {
+        const c = lettering, { w, h } = geometry;
+        const title = config.highlightsTitle;
+        const style = getComputedStyle(passageTitle);
+        c.font = `800 128px ${style.fontFamily}`;
+        if ('letterSpacing' in c) c.letterSpacing = '-7.68px';
+        const text = c.measureText(title);
+        const width = Math.max(1, text.width);
+        const size = Math.min((w < h ? .85 : .58) * w / width, h * .23 / 128);
+        const baseline = (text.actualBoundingBoxAscent - text.actualBoundingBoxDescent) * .5;
+        links.style.removeProperty('--title-motion');
+        const target = passageTitle.getBoundingClientRect(), dest = links.getBoundingClientRect();
+        // Find a solid part of a central glyph to start the zoom inside the image.
+        const probe = el('canvas');
+        probe.width = Math.ceil(width);
+        probe.height = 160;
+        const brush = probe.getContext('2d', { willReadFrequently: true });
+        brush.font = c.font;
+        if ('letterSpacing' in c) brush.letterSpacing = c.letterSpacing;
+        brush.fillText(title, 0, 120);
+        const sample = brush.getImageData(0, 0, probe.width, probe.height).data;
+        let best = Infinity, center = width / 2, line = 120 - baseline;
+        for (let y = 26; y < 115; y += 2) {
+          for (let x = Math.floor(width * .28); x < width * .72; x += 2) {
+            const score = Math.hypot(x - width / 2, y - 120 + baseline);
+            if (score >= best) continue;
+            const at = (y * probe.width + x) * 4 + 3;
+            if ([-7, 0, 7].every(v => [-7, 0, 7].every(u => sample[at + (v * probe.width + u) * 4] > 248))) {
+              best = score;
+              center = x;
+              line = y;
+            }
+          }
+        }
+        Object.assign(geometry, { title, size, baseline, width, center, line, endScale: target.width / width, endX: target.left + target.width / 2, endY: target.top - dest.top + target.height / 2 });
+      }
+      function measurePassage() {
+        if (reduce.matches) return;
+        const w = reel.clientWidth, h = reel.clientHeight;
+        if (!w || !h) return;
+        const scale = Math.min(devicePixelRatio, 2, Math.sqrt(2700000 / (w * h)));
+        const key = `${w}:${h}:${scale}`;
+        const start = passage.offsetTop;
+        geometry = { w, h, scale, start, distance: Math.max(1, links.offsetTop - start) };
+        if (key !== frameKey) {
+          frameKey = key;
+          film = paper(reelArt, w, h, scale);
+          lettering = paper(reelType, w, h, scale);
+          panorama.width = 0;
+        }
+        fitLettering();
+        previousStep = -1;
+        syncPassage();
+      }
+      function paintPanorama() {
+        if (!geometry || panorama.width || reduce.matches) return;
+        const { w, h, scale } = geometry;
+        const unit = Math.max(w / 1650, Math.min(w / 690, h / 896));
+        eveningLake(paper(panorama, w / unit, h / unit, scale * unit), w / unit, h / unit);
+      }
+      function animatePassage() {
+        if (!reelVisible || sceneTime - lastReelTime < .032) return;
+        lastReelTime = sceneTime;
+        paintPanorama();
+        const { w, h } = geometry, t = sceneTime;
+        const zoom = 1.025 + .018 * Math.sin(t * .23);
+        const width = w * zoom, height = h * zoom;
+        film.save();
+        film.translate((w - width) * .45, (h - height) * .59);
+        film.drawImage(panorama, 0, 0, width, height);
+        twinkle(film, width, height, t);
+        const base = Math.min(w, h);
+        const random = seededRandom(735);
+        lanternSprite ||= lanternImage();
+        for (let i = 0; i < 64; i++) {
+          const r = base * (.003 + .019 * (i / 64) ** 5);
+          const phase = (random() + t * (.018 + r / base)) % 1;
+          const x = random(.025, .975) * width + r * 1.6 * Math.sin(t * .77 + i);
+          const y = height * (.655 - phase * .73);
+          film.globalAlpha = Math.min(1, phase * 14, (1 - phase) * 8);
+          film.drawImage(lanternSprite, x - r * 4, y - r * 4, r * 8, r * 8);
+          if (phase < .5) {
+            film.globalAlpha *= .86 - 1.7 * phase;
+            for (let k = 0; k < 12; k++) {
+              const dy = k * r * .25, dx = r * .6 * Math.sin(t * 3.86 + i + k * 3.47);
+              film.fillStyle = k % 3 ? '#ffb1a298' : '#ffe6ad';
+              film.fillRect(x + dx - r * .7, height * 1.31 - y + dy, r * 1.4, .88 + .036 * r);
+            }
+          }
+        }
+        film.globalAlpha = 1;
+        petalBreeze(film, width, height, t * .64, w < 700 ? 24 : 55);
+        film.restore();
+      }
+      function syncPassage() {
+        if (!geometry || !entered || reduce.matches || passage.hidden) return;
+        const { start, distance, h, w, size, title, width, baseline, center, line, endX, endY, endScale } = geometry;
+        const y = scrollY - start;
+        const p = clamp(y / distance, 0, 1);
+        // Hand off from the canvas cutout to the real heading once its fill is opaque.
+        const useHeading = p >= .813;
+        const visible = y > -h && !useHeading;
+        if (visible !== reelVisible) {
+          reelVisible = visible;
+          if (visible) { lastReelTime = -1; animatePassage(); }
+        }
+        if (p === previousStep) return;
+        previousStep = p;
+        const between = (a, b) => soften(clamp((p - a) / (b - a), 0, 1));
+        const inPlace = between(.676, .962), reveal = between(.795, 1);
+        page.classList.toggle('in-passage', p < 1);
+        page.classList.toggle('showing-links', p > .88);
+        links.style.setProperty('--heading', useHeading ? '1' : '0');
+        links.style.setProperty('--spark', between(.943, 1));
+        links.style.setProperty('--reveal', reveal);
+        links.style.setProperty('--lift', `${(1 - reveal) * h * .125}px`);
+        links.style.setProperty('--spread', .947 + .053 * reveal);
+        reel.style.opacity = 1 - between(.813, 1);
+        reel.style.setProperty('--guide', between(0, .075) * (1 - between(.63, .777)));
+        reel.style.setProperty('--dusk', 1 - between(0, .16));
+        reel.style.setProperty('--progress', `${Math.min(100, p * 145)}%`);
+        const c = lettering;
+        c.clearRect(0, 0, w, h);
+        if (p < .096 || p === 1) return;
+        const progress = clamp((p - .096) / .515, 0, 1);
+        const depth = (1 - progress) ** 1.58;
+        const zoom = mix(size * Math.pow(Math.max(w, h) / (12 * size), depth), endScale, inPlace);
+        const focus = between(.36, .628);
+        const centerX = mix(w / 2, endX, inPlace);
+        const titleY = endY + (1 - p) * distance;
+        const centerY = mix(h / 2, titleY, inPlace);
+        c.save();
+        c.globalAlpha = between(.096, .16);
+        c.fillStyle = '#040307';
+        c.fillRect(0, 0, w, h);
+        if (useHeading) {
+          links.style.setProperty('--title-motion', `translate(${centerX - endX}px,${centerY - titleY}px) scale(${zoom / endScale})`);
+          c.restore();
+          return;
+        }
+        c.globalAlpha = 1;
+        c.translate(centerX, centerY);
+        c.scale(zoom, zoom);
+        c.globalCompositeOperation = 'destination-out';
+        const x = -mix(center, width / 2, focus), base = mix(120 - line, baseline, focus);
+        c.fillText(title, x, base);
+        c.globalCompositeOperation = 'source-over';
+        c.globalAlpha = .36 * between(.43, .643) + .64 * between(.686, .813);
+        c.fillStyle = '#f7f6f8';
+        c.fillText(title, x, base);
+        c.restore();
+      }
       const shade = $('#shade');
       const dashboard = $('.dashboard');
       let pageOffset = 0, lastDraw = 0, lastAudioDraw = -100, lastSnow = 0;
@@ -3450,6 +3841,7 @@
       }
       function syncScroll() {
         pageOffset = clamp(scrollY / Math.max(innerHeight, 1), 0, 1);
+        syncPassage();
         shade.style.opacity = (pageOffset * .61).toFixed(3);
         if (pointer.visible) {
           pointer.lastTarget = document.elementFromPoint(pointer.x, pointer.y);
@@ -3463,7 +3855,8 @@
         const dt = lastDraw ? clamp(time - lastDraw, 1, 54) : 16;
         lastDraw = time;
         animateScenery(dt);
-        if (entered && visibleTiles.size) animateTiles(dt);
+        if (reelVisible) animatePassage();
+        if (entered && previousStep > .795 && visibleTiles.size) animateTiles(dt);
         if (smoothScroll) smoothScroll.raf(time);
         moveCursor(dt);
         if (Math.abs(pointer.targetX - pointer.driftX) > .0005 || Math.abs(pointer.targetY - pointer.driftY) > .0005) {
@@ -3512,7 +3905,19 @@
       function setupScroll() {
         if (!entered) return;
         teardownScroll();
-        if (reduce.matches) return;
+        // Keep the same part of the links visible when the sticky scene is added or removed.
+        if (passage.hidden !== reduce.matches) {
+          const offset = scrollY - links.offsetTop;
+          const atLinks = offset >= -1 || (reduce.matches && scrollY >= passage.offsetTop);
+          passage.hidden = reduce.matches;
+          if (atLinks) window.scrollTo(0, links.offsetTop + Math.max(0, offset));
+        }
+        if (reduce.matches) {
+          reelVisible = false;
+          page.classList.remove('in-passage', 'showing-links');
+          return;
+        }
+        measurePassage();
         if (window.Lenis) {
           smoothScroll = new window.Lenis({ smoothWheel: true, lerp: .105, syncTouch: false, autoRaf: false, wheelMultiplier: .9 });
         }
@@ -3559,8 +3964,12 @@
         const destination = $(selector);
         const target = selector === '#home' ? mute : destination.querySelector('a');
         const focus = () => target?.focus({ preventScroll: true });
-        if (smoothScroll) smoothScroll.scrollTo(destination, { duration: 1.25, onComplete: focus });
-        else {
+        if (smoothScroll) {
+          // Native keyboard focus can move the viewport before Lenis sees a scroll event.
+          smoothScroll.reset();
+          if (selector === '#elsewhere') smoothScroll.scrollTo(links.offsetTop, { duration: 2.95, easing: soften, onComplete: focus });
+          else smoothScroll.scrollTo(0, { duration: 1.25, onComplete: focus });
+        } else {
           destination.scrollIntoView({ behavior: reduce.matches ? 'instant' : 'smooth', block: 'start' });
           focus();
         }
@@ -3571,6 +3980,15 @@
           jumpTo(link.getAttribute('href'));
         });
       }
+      links.addEventListener('focusin', event => {
+        if (!entered || reduce.matches || !geometry || !event.target.matches(':focus-visible')) return;
+        const top = links.offsetTop;
+        if (scrollY < top) {
+          window.scrollTo(0, top);
+          smoothScroll?.reset();
+        }
+        syncScroll();
+      });
       let entryHold, entryFrame, entryTimer, entryKey, soundOnRelease;
       function showCharge(value, stage) {
         const percent = value * 100;
@@ -3586,6 +4004,7 @@
       function resetOpening(complete = false) {
         cancelAnimationFrame(entryFrame);
         clearTimeout(entryTimer);
+        releaseCharge(complete);
         const id = entryHold?.id;
         entryHold = null;
         if (!complete && id !== undefined && gate.hasPointerCapture(id)) gate.releasePointerCapture(id);
@@ -3624,9 +4043,11 @@
         entryHold = input;
         input.start = performance.now();
         document.body.classList.add('opening');
-        if (!input.touch && (engine.context || !navigator.userActivation?.isActive || window.webkitAudioContext)) unlockSound();
         entryTimer = setTimeout(finishOpening, gateDuration);
-        fillMeter();
+        showCharge(0, 'Đang mở lối');
+        entryFrame = requestAnimationFrame(fillMeter);
+        if (config.holdSound || !input.touch) unlockSound();
+        try { chargeSound(input); } catch {}
       }
       function releaseOpening() {
         if (!entryHold) return;
@@ -3703,6 +4124,11 @@
         marquee();
         setupScroll();
         syncScroll();
+        if (!reduce.matches) setTimeout(() => {
+          if (document.hidden || reduce.matches || panorama.width) return;
+          if ('requestIdleCallback' in window) requestIdleCallback(paintPanorama);
+          else paintPanorama();
+        }, 2200);
       }
       document.addEventListener('keyup', event => {
         if (event.key !== entryKey) return;
@@ -3788,6 +4214,7 @@
         sizeTimer = setTimeout(() => {
           drawScenery();
           setSnow();
+          if (entered) measurePassage();
           syncScroll();
           marquee();
         }, 155);
@@ -3814,17 +4241,9 @@
         if (banner) illustration(banner, 'banner', 460, 177, 2);
         prepareTapes();
       });
-      function warmAudio() {
-        if (engine.context || document.hidden || entryHold || entered || !window.AudioContext) return;
-        try {
-          const context = audioContext();
-          if (context.state === 'running') context.suspend().catch(() => {});
-        } catch {}
-      }
-      if ('requestIdleCallback' in window) requestIdleCallback(warmAudio, { timeout: 1450 });
-      else setTimeout(warmAudio, 1150);
       if ('ResizeObserver' in window) new ResizeObserver(marquee).observe($('.track-window'));
       document.fonts?.ready.then(marquee);
+      document.fonts?.addEventListener('loadingdone', () => { if (entered) measurePassage(); });
       async function prepareExtras() {
         const tiles = new WeakMap();
         const visible = (node, show) => {
