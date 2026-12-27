@@ -4105,6 +4105,11 @@
         document.body.classList.add('entered', 'departing');
         const charged = gate.classList.contains('charged');
         if (!reduce.matches) {
+          // Let the flash peak before the browser paints the glass cards for the first time.
+          if (charged) {
+            page.style.opacity = '0';
+            setTimeout(() => page.style.removeProperty('opacity'), 540);
+          }
           $$('[data-intro]').forEach((node, i) => {
             const side = innerWidth < 760 ? 0 : node.closest('.hero-left') ? -1 : node.closest('.deck') ? 1 : 0;
             node.animate([
