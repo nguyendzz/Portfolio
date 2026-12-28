@@ -54,6 +54,7 @@
     .center { display: grid; place-items: center; }
     .scenery, .scenery::after, #snow, #gestures, #gate { position: fixed; inset: 0; width: 100%; height: 100%; }
     .scenery, #snow, #gestures, .cursor { pointer-events: none; user-select: none; }
+    .scenery, #snow, #gestures { contain: strict; }
     .scenery { overflow: hidden; background: linear-gradient(#101126, #484367 48%, #816174 68%, #0c0b17); transform-origin: 50.2% 57%; transition: transform .65s var(--ease); }
     .locked .scenery, .departing .scenery { will-change: transform; }
     #landscape, #branches { position: absolute; width: 104%; height: 104%; inset: -2%; transform-origin: 50% 40%; }
@@ -333,7 +334,7 @@
     @supports (height: 100dvh) {
       #passage { --screen: 100dvh; --travel: clamp(640px, 136svh, 1520px); }
     }
-    .reel { position: sticky; top: 0; overflow: hidden; height: var(--screen); isolation: isolate; background: #080610; }
+    .reel { position: sticky; top: 0; overflow: hidden; height: var(--screen); isolation: isolate; background: #080610; contain: layout style paint; }
     .reel::before { content: ''; position: absolute; z-index: 1; inset: 0 0 auto; height: 26%; background: linear-gradient(#060512, transparent); opacity: var(--dusk, 1); }
     .reel canvas { width: 100%; height: 100%; position: absolute; inset: 0; }
     .reel::after { content: ''; position: absolute; left: calc(50% - 36px); bottom: max(6%, env(safe-area-inset-bottom)); width: 72px; height: 2px; border-radius: 2px; opacity: var(--guide, 0); background: linear-gradient(90deg, #fff5ef var(--progress, 0%), #fff4 var(--progress, 0%)); box-shadow: 0 1px 8px #260e2699; }
@@ -341,9 +342,9 @@
     #passage:not([hidden]) + .destinations { min-height: 100vh; min-height: 100dvh; }
     .in-passage .destinations { pointer-events: none; }
     .in-passage .section-title { opacity: var(--heading, 0); }
-    .in-passage #highlights-title { transform: var(--title-motion, none); }
+    .in-passage #highlights-title { transform: var(--title-motion, none); will-change: transform, opacity; }
     .in-passage .section-title .star { opacity: var(--spark, 0); }
-    .in-passage .highlights, .in-passage .contact { opacity: var(--reveal, 0); translate: 0 var(--lift, 12vh); }
+    .in-passage .highlights, .in-passage .contact { opacity: var(--reveal, 0); translate: 0 var(--lift, 12vh); will-change: transform, opacity; }
     .in-passage .highlights { scale: var(--spread, .95); transform-origin: 50% 0; }
     .in-passage.showing-links .destinations { pointer-events: auto; }
     .more { padding: clamp(48px, 8vh, 100px) 0 clamp(52px, 8vh, 90px); }
@@ -1024,8 +1025,22 @@
       logVisit();
       document.body.style.setProperty('--hold-time', gateDuration + 'ms');
       const clock = $('#clock');
+      const clockTimeNode = clock.querySelector('time');
+      const numeralPaths = $$('.numerals path');
+      const dateNode = $('#date');
       const nameNode = $('#display-name');
       const toast = $('#toast');
+      const toastTextNode = toast.querySelector('span');
+      const elapsedNode = $('#elapsed');
+      const durationNode = $('#duration');
+      const likeBtn = $('#like');
+      const likesNode = $('#likes');
+      const viewsNode = $('#views');
+      const bioNode = $('#bio');
+      const dotStatus = $('.dot-status');
+      const volumeBox = $('.volume-box');
+      const trackTitleNode = $('.track-title');
+      const trackWindowNode = $('.track-window');
       const pageTitle = '@' + config.discord.tag;
       let entered = false;
       let toastTimer;
@@ -1036,7 +1051,7 @@
       let animationFrame;
       function notify(message) {
         clearTimeout(toastTimer);
-        toast.querySelector('span').textContent = message;
+        toastTextNode.textContent = message;
         toast.classList.add('visible');
         toastTimer = setTimeout(() => toast.classList.remove('visible'), 2350);
       }
@@ -1053,6 +1068,13 @@
         });
         tagline.replaceChildren(line);
         let last = -1;
+        let slotWidths = [];
+        function measureSlots() {
+          slotWidths = slots.map(slot => slot.firstChild.offsetWidth);
+        }
+        measureSlots();
+        document.fonts?.ready.then(measureSlots);
+        window.addEventListener('resize', measureSlots, { passive: true });
         function reset() {
           last = -1;
           line.classList.remove('waving');
@@ -1068,8 +1090,9 @@
           if (index === last) return;
           if (index < 0 || slots[index].textContent === ' ') { reset(); return; }
           last = index;
+          if (!slotWidths.length || slotWidths[index] === 0) measureSlots();
           const growth = slots.map((slot, i) => slot.textContent === ' ' ? 0 : .75 * Math.exp(-((i - index) ** 2) / .98));
-          const extra = slots.map((slot, i) => slot.firstChild.offsetWidth * growth[i]);
+          const extra = slotWidths.map((w, i) => w * growth[i]);
           let shift = -extra.slice(0, index).reduce((sum, n) => sum + n, 0) - extra[index] / 2;
           line.classList.add('waving');
           slots.forEach((slot, i) => {
@@ -1198,17 +1221,28 @@
         colors.forEach((color, i) => gradient.addColorStop(i / (colors.length - 1), color));
         return gradient;
       }
-      function glow(c, x, y, rx, ry, color, strength = 1) {
-        c.save();
-        c.translate(x, y);
-        c.scale(rx, ry);
-        c.globalAlpha *= strength;
-        const light = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+      const glowSprites = new Map();
+      function glowSprite(color) {
+        let sprite = glowSprites.get(color);
+        if (sprite) return sprite;
+        sprite = el('canvas');
+        sprite.width = sprite.height = 128;
+        const g = sprite.getContext('2d');
+        const light = g.createRadialGradient(64, 64, 0, 64, 64, 64);
         light.addColorStop(0, color);
         light.addColorStop(1, 'transparent');
-        c.fillStyle = light;
-        c.fillRect(-1, -1, 2, 2);
-        c.restore();
+        g.fillStyle = light;
+        g.fillRect(0, 0, 128, 128);
+        if (glowSprites.size >= 48) glowSprites.delete(glowSprites.keys().next().value);
+        glowSprites.set(color, sprite);
+        return sprite;
+      }
+      function glow(c, x, y, rx, ry, color, strength = 1) {
+        if (rx <= 0 || ry <= 0 || strength <= 0) return;
+        const prev = c.globalAlpha;
+        c.globalAlpha = prev * strength;
+        c.drawImage(glowSprite(color), x - rx, y - ry, rx * 2, ry * 2);
+        c.globalAlpha = prev;
       }
       function disc(c, x, y, radius, color) {
         c.fillStyle = color;
@@ -1229,9 +1263,15 @@
           c.fill();
         }
       }
+      const pathCache = new Map();
       function fillPath(c, path, color) {
+        let p = pathCache.get(path);
+        if (!p) {
+          p = new Path2D(path);
+          pathCache.set(path, p);
+        }
         c.fillStyle = color;
-        c.fill(new Path2D(path));
+        c.fill(p);
       }
       function starField(c, w, h, random, count, maxRadius, color) {
         c.save();
@@ -1326,7 +1366,7 @@
         };
         let started = performance.now();
         for (let j = 0; j < height; j++) {
-          if (j % 8 === 0 && performance.now() - started > 5) {
+          if (entryHold || (j % 8 === 0 && performance.now() - started > 5)) {
             await releaseThread();
             if (canvas.dataset.bank !== key) return;
             started = performance.now();
@@ -1920,6 +1960,7 @@
         }
       }
 
+      const flowerPetalPath = new Path2D('M0 1Q-17-10-15-24Q-14-34-5-35Q-3-35 0-30Q2-36 5-35Q15-35 15-23Q15-9 0 1Z');
       function flowerSprites(theme) {
         const random = seededRandom(1509);
         const flowers = [];
@@ -1939,12 +1980,11 @@
             c.save();
             c.rotate(sideView ? (-.96 + j * .64) : angle + j * tau / count + random(-.1, .1));
             c.scale(random(.85, 1.11), random(.8, 1));
-            const petal = new Path2D('M0 1Q-17-10-15-24Q-14-34-5-35Q-3-35 0-30Q2-36 5-35Q15-35 15-23Q15-9 0 1Z');
             c.fillStyle = ramp(c, 0, 0, 3, -35, [dark, mid[shade], light[shade]]);
-            c.fill(petal);
+            c.fill(flowerPetalPath);
             c.strokeStyle = '#ffffff68';
             c.lineWidth = .85;
-            c.stroke(petal);
+            c.stroke(flowerPetalPath);
             for (let k = -1; k <= 1; k++) shape(c, [0, 0, 3 * k, -13, 9 * k, -26], '#2c19233d', .9);
             c.restore();
           }
@@ -2288,49 +2328,85 @@
       }
 
       const driftingPetal = new Path2D('M-4 0Q-1-4 3-1L2.5 0 4 .3Q1 3-4 0');
-      function petalBreeze(c, w, h, t, count) {
+      const petalBreezeData = (() => {
         const random = seededRandom(5712);
-        for (let i = 0; i < count; i++) {
+        return Array.from({ length: 55 }, (_, i) => {
           const phase = random(0, tau), size = random(.38, 1.47);
-          const depth = (random() + t * (.054 + size * .047)) % 1;
-          const x = random(.31, 1.22) * w - depth * w * .29 + 20 * Math.sin(phase + t * .91);
+          const depth0 = random();
+          const x0 = random(.31, 1.22);
+          return { phase, size, depth0, speed: .054 + size * .047, x0, color: i % 3 ? '#ffdeebd6' : '#ff95c5d9' };
+        });
+      })();
+      function petalBreeze(c, w, h, t, count) {
+        const limit = Math.min(count, petalBreezeData.length);
+        for (let i = 0; i < limit; i++) {
+          const p = petalBreezeData[i];
+          const depth = (p.depth0 + t * p.speed) % 1;
+          const x = p.x0 * w - depth * w * .29 + 20 * Math.sin(p.phase + t * .91);
           const y = depth * (h + 22) - 11 + 3 * Math.sin(x * .026 + t);
           c.save();
           c.translate(x, y);
-          c.rotate(phase + .69 * t + Math.sin(phase + 1.56 * t));
-          c.scale(size, size * (.29 + .71 * Math.abs(Math.sin(phase + 2 * t))));
-          c.fillStyle = i % 3 ? '#ffdeebd6' : '#ff95c5d9';
+          c.rotate(p.phase + .69 * t + Math.sin(p.phase + 1.56 * t));
+          c.scale(p.size, p.size * (.29 + .71 * Math.abs(Math.sin(p.phase + 2 * t))));
+          c.fillStyle = p.color;
           c.fill(driftingPetal);
           c.restore();
         }
       }
-      function twinkle(c, w, h, t) {
+      const twinkleStars = (() => {
         const random = seededRandom(498);
-        for (let i = 0; i < 31; i++) {
-          const x = random(.08, .97) * w, y = random(.025, .37) * h;
-          const brightness = .5 + .5 * Math.sin(t * random(1, 2.8) + i * 1.87);
-          const radius = brightness * brightness * random(.75, 1.77);
+        return Array.from({ length: 31 }, (_, i) => ({
+          u: random(.08, .97), v: random(.025, .37),
+          freq: random(1, 2.8), phase: i * 1.87, maxR: random(.75, 1.77)
+        }));
+      })();
+      function twinkle(c, w, h, t) {
+        c.strokeStyle = '#fff5ffad';
+        c.lineWidth = .72;
+        for (let i = 0; i < twinkleStars.length; i++) {
+          const s = twinkleStars[i];
+          const brightness = .5 + .5 * Math.sin(t * s.freq + s.phase);
+          const radius = brightness * brightness * s.maxR;
           if (radius < .34) continue;
+          const x = s.u * w, y = s.v * h;
           disc(c, x, y, radius, '#fff5ffbb');
           if (radius < 1.08) continue;
           glow(c, x, y, radius * 6, radius * 6, '#e4ccff', .42);
-          shape(c, [x, y - radius * 3, x, y + radius * 3], '#fff5ffad', .72);
-          shape(c, [x - radius * 2.3, y, x + radius * 2.3, y], '#fff5ffad', .72);
+          c.beginPath();
+          c.moveTo(x, y - radius * 3);
+          c.lineTo(x, y + radius * 3);
+          c.moveTo(x - radius * 2.3, y);
+          c.lineTo(x + radius * 2.3, y);
+          c.stroke();
         }
       }
+      const rippleSparkles = (() => {
+        const random = seededRandom(904);
+        return Array.from({ length: 93 }, (_, i) => {
+          const v = random();
+          return {
+            v, freq: random(1.6, 3.4), phaseOffset: i,
+            uX: .502 + (v + .48) * random(-.08, .08),
+            vY: .71 + .28 * v,
+            rx: 3 + v * 11
+          };
+        });
+      })();
       function moonRipples(c, source, w, h, t) {
         const scale = source.width / w;
         for (let y = h * .829; y < h; y += 1.25) {
           const sway = 2.6 * Math.sin(y * .54 + t * 2.1) + 1.6 * Math.sin(y * 1.43 - t * 1.72);
           c.drawImage(source, w * .16 * scale, y * scale, w * .68 * scale, 1.3 * scale, w * .16 + sway, y, w * .68, 1.3);
         }
-        const random = seededRandom(904);
-        for (let i = 0; i < 93; i++) {
-          const v = random(), phase = t * random(1.6, 3.4) + i;
-          const x = w * (.502 + (v + .48) * random(-.08, .08)) + Math.sin(phase) * 6;
-          const y = h * (.71 + .28 * v) + Math.sin(phase * .6) * 1.3;
+        for (let i = 0; i < rippleSparkles.length; i++) {
+          const s = rippleSparkles[i];
+          const phase = t * s.freq + s.phaseOffset;
           const lum = (.5 + .5 * Math.sin(phase)) ** 3;
-          if (lum > .08) glow(c, x, y, 3 + v * 11, 1.6, '#ffe8fb', lum * .8);
+          if (lum > .08) {
+            const x = w * s.uX + Math.sin(phase) * 6;
+            const y = h * s.vY + Math.sin(phase * .6) * 1.3;
+            glow(c, x, y, s.rx, 1.6, '#ffe8fb', lum * .8);
+          }
         }
       }
       let lanternSprite;
@@ -2354,41 +2430,74 @@
         disc(c, x, y, 1.85, '#fff7fa');
         c.restore();
       }
+      const meteorItems = Array.from({ length: 7 }, (_, i) => ({
+        period: 3.6 + i * .32,
+        offset: .21 + i * .417,
+        length: i === 3 ? 183 : 55 + i * 11,
+        uX: .26 + i * .103,
+        warm: i % 3
+      }));
+      const festivalLanterns = (() => {
+        const random = seededRandom(761);
+        return Array.from({ length: 38 }, (_, i) => {
+          const near = i >= 35;
+          const r = near ? [8, 10, 15][i - 35] : random(1.4, 4.8);
+          const start = near ? [.27, .89, .59][i - 35] : random();
+          const speed = near ? .046 : .035 + r * .002;
+          const uX = near ? [.54, .86, .71][i - 35] : random(.05, .96);
+          const count = Math.ceil(r * 1.5);
+          const reflections = Array.from({ length: count }, (_, j) => ({
+            rxOffset: random(-r, r),
+            vY: random(.78, 1),
+            rw: random(1, r),
+            rh: random(.4, 1.27),
+            j,
+            color: j % 3 ? '#ff90b04d' : '#ffd4bc8a'
+          }));
+          return { r, start, speed, uX, idx: i, reflections };
+        });
+      })();
       function festivalLights(c, w, h, scene, t) {
         if (scene === 'meteors') {
-          for (let i = 0; i < 7; i++) {
-            const u = (t / (3.6 + i * .32) + .21 + i * .417) % 1;
-            const length = i === 3 ? 183 : 55 + i * 11;
-            const x = w * (.26 + i * .103) + (.5 - u) * h * 1.29;
+          for (let i = 0; i < meteorItems.length; i++) {
+            const m = meteorItems[i];
+            const u = (t / m.period + m.offset) % 1;
+            const x = w * m.uX + (.5 - u) * h * 1.29;
             const y = h * (u * .62 - .05);
-            meteor(c, x, y, length, Math.sin(u * Math.PI) ** 2, i % 3);
+            meteor(c, x, y, m.length, Math.sin(u * Math.PI) ** 2, m.warm);
           }
           return;
         }
         lanternSprite ||= lanternImage();
-        const random = seededRandom(761);
-        for (let i = 0; i < 38; i++) {
-          const near = i >= 35;
-          const r = near ? [8, 10, 15][i - 35] : random(1.4, 4.8);
-          const start = near ? [.27, .89, .59][i - 35] : random();
-          const phase = (start + 1 - (t * (near ? .046 : .035 + r * .002)) % 1) % 1;
-          const x = w * (near ? [.54, .86, .71][i - 35] : random(.05, .96)) + Math.sin(t * .69 + i * 5.7) * r * .85;
-          const y = (h * .79 + r * 1.5) * phase - r * 1.5;
-          c.save();
-          c.globalAlpha = Math.min(1, phase * 9, (1 - phase) * 6);
+        for (let i = 0; i < festivalLanterns.length; i++) {
+          const l = festivalLanterns[i];
+          const phase = (l.start + 1 - (t * l.speed) % 1) % 1;
+          const x = w * l.uX + Math.sin(t * .69 + l.idx * 5.7) * l.r * .85;
+          const y = (h * .79 + l.r * 1.5) * phase - l.r * 1.5;
+          const prevAlpha = c.globalAlpha;
+          c.globalAlpha = prevAlpha * Math.min(1, phase * 9, (1 - phase) * 6);
           c.save();
           c.translate(x, y);
-          c.rotate(.17 * Math.sin(t * .88 + i));
-          c.drawImage(lanternSprite, -4 * r, -4 * r, r * 8, r * 8);
+          c.rotate(.17 * Math.sin(t * .88 + l.idx));
+          c.drawImage(lanternSprite, -4 * l.r, -4 * l.r, l.r * 8, l.r * 8);
           c.restore();
-          for (let j = 0; j < r * 1.5; j++) {
-            const dx = random(-r, r) + Math.cos(2 * t + j) * 3.4;
-            c.fillStyle = j % 3 ? '#ff90b04d' : '#ffd4bc8a';
-            c.fillRect(x + dx, random(h * .78, h), random(1, r), random(.4, 1.27));
+          for (let k = 0; k < l.reflections.length; k++) {
+            const ref = l.reflections[k];
+            const dx = ref.rxOffset + Math.cos(2 * t + ref.j) * 3.4;
+            c.fillStyle = ref.color;
+            c.fillRect(x + dx, ref.vY * h, ref.rw, ref.rh);
           }
-          c.restore();
+          c.globalAlpha = prevAlpha;
         }
       }
+      const bannerClouds = Array.from({ length: 7 }, (_, i) => ({
+        offset: i * .28,
+        vY: .15 + (i * .091) % .41
+      }));
+      const bannerFireflies = Array.from({ length: 15 }, (_, i) => {
+        const a = i * 2.4;
+        return { a, uX: .64 + .28 * Math.cos(a), vY: .67 + .18 * Math.sin(a * 5) };
+      });
       function drawTile(tile) {
         const { c, base, scene, windows, w, h, time: t } = tile;
         c.drawImage(base, 0, 0, w, h);
@@ -2404,15 +2513,17 @@
         } else if (scene === 'lanterns' || scene === 'meteors') festivalLights(c, w, h, scene, t);
         else {
           if (scene === 'banner') {
-            for (let i = 0; i < 7; i++) {
-              const u = (t * .035 + i * .28) % 1;
-              glow(c, (.4 + u * .88) * w, (.15 + (i * .091) % .41) * h, 93, 4.6, '#ffe8e8', .36 * Math.sin(u * Math.PI));
+            for (let i = 0; i < bannerClouds.length; i++) {
+              const b = bannerClouds[i];
+              const u = (t * .035 + b.offset) % 1;
+              glow(c, (.4 + u * .88) * w, b.vY * h, 93, 4.6, '#ffe8e8', .36 * Math.sin(u * Math.PI));
             }
-            for (let i = 0; i < 15; i++) {
-              const a = i * 2.4, b = t * .78 + a;
-              const light = (.5 + .5 * Math.sin(a + t * 1.85)) ** 2;
-              const x = (.64 + .28 * Math.cos(a)) * w + Math.sin(b * 1.38) * 14;
-              const y = (.67 + .18 * Math.sin(a * 5)) * h + Math.cos(b) * 16;
+            for (let i = 0; i < bannerFireflies.length; i++) {
+              const f = bannerFireflies[i];
+              const b = t * .78 + f.a;
+              const light = (.5 + .5 * Math.sin(f.a + t * 1.85)) ** 2;
+              const x = f.uX * w + Math.sin(b * 1.38) * 14;
+              const y = f.vY * h + Math.cos(b) * 16;
               glow(c, x, y, 8, 8, '#ffd599', light * .68);
               disc(c, x, y, light * 1.5, '#fff3c3');
             }
@@ -2424,9 +2535,9 @@
             glow(c, x, y, 10, 10, '#ffc3a9', light);
             disc(c, x, y, light * 1.8, '#fff8ee');
             for (let i = 0; i < windows.length; i += 3) {
-              const [x, y] = windows[i];
-              const light = (.5 + .5 * Math.sin(i * 17 + t * (1.2 + i % 5 * .4))) ** 3;
-              if (light > .1) glow(c, x, y, 6.4, 6.2, '#ffd4a9', light);
+              const [wx, wy] = windows[i];
+              const wLight = (.5 + .5 * Math.sin(i * 17 + t * (1.2 + i % 5 * .4))) ** 3;
+              if (wLight > .1) glow(c, wx, wy, 6.4, 6.2, '#ffd4a9', wLight);
             }
           }
           petalBreeze(c, w, h, t, scene === 'banner' ? 44 : 27);
@@ -2468,21 +2579,19 @@
         const time = `${values.hour}:${values.minute}`;
         if (clock.dataset.time !== time) {
           clock.dataset.time = time;
-          const digits = clock.querySelector('time');
-          digits.textContent = time;
-          digits.dateTime = time;
-          $$('.numerals path').forEach((path, index) => {
+          clockTimeNode.textContent = time;
+          clockTimeNode.dateTime = time;
+          numeralPaths.forEach((path, index) => {
             if (index === 2) return;
             path.setAttribute('d', digitShapes[Number(time[index])]);
             path.setAttribute('stroke-width', time[index] === '4' ? '4.15' : '4.75');
           });
           clock.setAttribute('aria-label', time + ' · Giờ Việt Nam · Đổi màu');
         }
-        const day = $('#date');
         const today = dateFormat.format(now);
-        if (day.dateTime !== today) {
-          day.textContent = `${values.weekday} ${Number(values.day)} ${values.month}`;
-          day.dateTime = today;
+        if (dateNode.dateTime !== today) {
+          dateNode.textContent = `${values.weekday} ${Number(values.day)} ${values.month}`;
+          dateNode.dateTime = today;
         }
         clockTimer = setTimeout(syncClock, 60035 - (now.getTime() % 60000));
       }
@@ -2539,6 +2648,23 @@
       let currentTone = palettes[0].tone, currentBright = palettes[0].bright;
       let sceneTime = 0, cycleAt = 0, cycleStart = 0, transition;
       let lastTone, lastBright, lastSceneDraw = -1;
+      let lastFilterTone = null, filterDirty = false;
+      let sceneryOccluded = false, needsSceneryResume = false;
+      function flushToneFilter(force = false) {
+        if (!filterDirty && !force) return;
+        const tone = currentTone;
+        const diff = lastFilterTone
+          ? Math.max(Math.abs(tone[0] - lastFilterTone[0]), Math.abs(tone[1] - lastFilterTone[1]), Math.abs(tone[2] - lastFilterTone[2]))
+          : Infinity;
+        if (!force && diff < 3 && transition) return;
+        lastFilterTone = [tone[0], tone[1], tone[2]];
+        filterDirty = false;
+        tintChannels.forEach((node, i) => {
+          const v = tone[i] / 255;
+          const table = [.016 + .085 * v, .074 + .27 * v, .181 + .498 * v, .365 + .56 * v, .64 + .36 * v];
+          node.setAttribute('tableValues', table.map(n => n.toFixed(3)).join(' '));
+        });
+      }
       function paintTone(tone, bright) {
         const color = hex(tone), highlight = hex(bright);
         if (highlight !== lastBright) {
@@ -2546,16 +2672,16 @@
           lastBright = highlight;
           root.style.setProperty('--bright', highlight);
         }
-        if (color === lastTone) return;
+        if (color === lastTone) {
+          if (!sceneryOccluded && filterDirty && !transition) flushToneFilter(true);
+          return;
+        }
         currentTone = tone;
         lastTone = color;
         root.style.setProperty('--accent', color);
         landscape.style.setProperty('--glow', color + '16');
-        tintChannels.forEach((node, i) => {
-          const v = tone[i] / 255;
-          const table = [.016 + .085 * v, .074 + .27 * v, .181 + .498 * v, .365 + .56 * v, .64 + .36 * v];
-          node.setAttribute('tableValues', table.map(n => n.toFixed(3)).join(' '));
-        });
+        filterDirty = true;
+        if (!sceneryOccluded) flushToneFilter(!transition);
       }
       function setAccent(index, animate = false) {
         accent = cycleStart = index % palettes.length;
@@ -2586,8 +2712,18 @@
       }
       function animateScenery(dt) {
         sceneTime += dt * .001;
-        const interval = pageOffset > .94 ? .08 : .032;
-        if (sceneTime - lastSceneDraw < interval) return;
+        if (sceneryOccluded) {
+          updateTone();
+          return;
+        }
+        const force = needsSceneryResume;
+        if (force) {
+          needsSceneryResume = false;
+          flushToneFilter(true);
+        } else {
+          const interval = pageOffset > .94 ? .08 : .032;
+          if (sceneTime - lastSceneDraw < interval) return;
+        }
         lastSceneDraw = sceneTime;
         updateTone();
         if (selectionActive) tintSelection();
@@ -2598,17 +2734,17 @@
       }
       function readLikes() {
         const liked = storage.read('liked', '0') === '1';
-        $('#like').setAttribute('aria-pressed', String(liked));
-        $('#likes').textContent = liked ? '1' : '0';
+        likeBtn.setAttribute('aria-pressed', String(liked));
+        likesNode.textContent = liked ? '1' : '0';
       }
       function countVisit() {
         const count = Math.max(0, parseInt(storage.read('views', '0'), 10) || 0) + 1;
-        $('#views').textContent = count.toLocaleString('vi-VN');
+        viewsNode.textContent = count.toLocaleString('vi-VN');
         storage.write('views', count);
       }
       window.addEventListener('storage', event => {
         if (event.key === 'nguyenparis.liked') readLikes();
-        if (event.key === 'nguyenparis.views') $('#views').textContent = Number(event.newValue || 0).toLocaleString('vi-VN');
+        if (event.key === 'nguyenparis.views') viewsNode.textContent = Number(event.newValue || 0).toLocaleString('vi-VN');
       });
 
       const tapeCache = new Map();
@@ -2785,8 +2921,10 @@
 
       const player = $('.player');
       const play = $('#play');
+      const playUseNode = play.querySelector('use');
       const volume = $('#volume');
       const mute = $('#mute');
+      const muteUseNode = mute.querySelector('use');
       const seek = $('#seek');
       const bars = $$('.meter i');
       const audio = new Audio();
@@ -2806,15 +2944,27 @@
         if (!engine.source) return engine.position;
         return clamp(engine.context.currentTime - engine.startTime, 0, engine.duration);
       }
+      let lastSeekFill = '', lastSeekText = '';
       function progress(time = getTime()) {
         const value = clamp(time, 0, engine.duration);
         const fraction = engine.duration ? value / engine.duration : 0;
-        if (!engine.dragging) seek.value = String(Math.round(fraction * 1000));
-        seek.style.setProperty('--fill', `${fraction * 100}%`);
+        if (!engine.dragging) {
+          const sv = String(Math.round(fraction * 1000));
+          if (seek.value !== sv) seek.value = sv;
+        }
+        const fill = `${(fraction * 100).toFixed(2)}%`;
+        if (fill !== lastSeekFill) {
+          lastSeekFill = fill;
+          seek.style.setProperty('--fill', fill);
+        }
         const formatted = formatTime(value), total = formatTime(engine.duration);
-        if ($('#elapsed').textContent !== formatted) $('#elapsed').textContent = formatted;
-        if ($('#duration').textContent !== total) $('#duration').textContent = total;
-        seek.setAttribute('aria-valuetext', `${formatted} / ${total}`);
+        if (elapsedNode.textContent !== formatted) elapsedNode.textContent = formatted;
+        if (durationNode.textContent !== total) durationNode.textContent = total;
+        const vt = `${formatted} / ${total}`;
+        if (vt !== lastSeekText) {
+          lastSeekText = vt;
+          seek.setAttribute('aria-valuetext', vt);
+        }
       }
       function updateLevel() {
         const level = engine.muted ? 0 : engine.level;
@@ -2824,7 +2974,7 @@
         volume.value = Math.round(level * 100);
         volume.style.setProperty('--fill', volume.value + '%');
         volume.setAttribute('aria-valuetext', volume.value + '%');
-        mute.querySelector('use').setAttribute('href', level ? '#speaker' : '#silent');
+        muteUseNode.setAttribute('href', level ? '#speaker' : '#silent');
         mute.setAttribute('aria-label', level ? 'Tắt tiếng' : 'Bật tiếng');
         mute.setAttribute('aria-pressed', String(!level));
       }
@@ -2935,15 +3085,15 @@
       function showPlayerState() {
         const playing = engine.playing;
         player.dataset.cursor = playing ? 'PAUSE' : 'PLAY';
-        play.querySelector('use').setAttribute('href', playing ? '#pause' : '#start');
+        playUseNode.setAttribute('href', playing ? '#pause' : '#start');
         play.setAttribute('aria-label', playing ? 'Tạm dừng' : 'Phát nhạc');
         const state = config.discord.status;
         const follows = state === 'player';
         const nowPlaying = playing ? 'Playing ' + (currentTrack().subtitle || currentTrack().title).toLowerCase() : 'Music paused';
         const bio = config.discord.bio || (follows ? nowPlaying : 'Discord');
-        $('.dot-status').dataset.state = follows ? (playing ? 'online' : 'idle') : state;
-        $('#bio').textContent = bio;
-        $('#bio').parentElement.setAttribute('title', follows && !config.discord.bio ? `Nhạc trên trang này: ${currentTrack().title}` : bio);
+        dotStatus.dataset.state = follows ? (playing ? 'online' : 'idle') : state;
+        bioNode.textContent = bio;
+        bioNode.parentElement.setAttribute('title', follows && !config.discord.bio ? `Nhạc trên trang này: ${currentTrack().title}` : bio);
         if (!playing || reduce.matches) bars.forEach((bar, index) => {
           bar.style.transform = `scaleY(${playing ? [.23, .51, .72, .36, .88, .49, .65, .38, .24][index] : .16})`;
         });
@@ -2970,12 +3120,10 @@
         }
       }
       function marquee() {
-        const title = $('.track-title');
-        const viewport = $('.track-window');
-        const distance = title.scrollWidth + 34;
-        viewport.classList.toggle('long', title.scrollWidth > viewport.clientWidth + 1);
-        title.style.setProperty('--distance', `${distance}px`);
-        title.style.setProperty('--period', `${Math.max(8, distance / 24)}s`);
+        const distance = trackTitleNode.scrollWidth + 34;
+        trackWindowNode.classList.toggle('long', trackTitleNode.scrollWidth > trackWindowNode.clientWidth + 1);
+        trackTitleNode.style.setProperty('--distance', `${distance}px`);
+        trackTitleNode.style.setProperty('--period', `${Math.max(8, distance / 24)}s`);
       }
       function releaseSource() {
         if (engine.source) {
@@ -3112,7 +3260,7 @@
           img.onload = () => cover.replaceWith(img);
           img.src = track.cover;
         }
-        $('.track-title').textContent = track.title;
+        trackTitleNode.textContent = track.title;
         $('.genre').textContent = track.subtitle || '';
         marquee();
         progress(0);
@@ -3163,8 +3311,8 @@
         updateLevel();
         if (!fine.matches) {
           clearTimeout(volumeTimer);
-          $('.volume-box').classList.add('open');
-          volumeTimer = setTimeout(() => $('.volume-box').classList.remove('open'), 3400);
+          volumeBox.classList.add('open');
+          volumeTimer = setTimeout(() => volumeBox.classList.remove('open'), 3400);
         }
       });
       volume.addEventListener('input', () => {
@@ -3323,7 +3471,7 @@
         }
         if (event.pointerType === 'touch') hidePointer();
         else if (canPoint()) halo.classList.add('down');
-        if (!event.target.closest('.volume-box')) $('.volume-box').classList.remove('open');
+        if (!event.target.closest('.volume-box')) volumeBox.classList.remove('open');
       }, { passive: true });
       document.addEventListener('click', event => {
         if (event.target.closest('#gate')) return;
@@ -3409,14 +3557,25 @@
         node.addEventListener('pointercancel', clear);
         node.addEventListener('dragstart', clear);
       }
+      const cachedRects = [];
+      function invalidateRects() {
+        for (let i = 0; i < cachedRects.length; i++) cachedRects[i].rect = null;
+      }
       function interactiveSurfaces() {
         $$('.glass, .magnetic').forEach(node => {
           const card = node.classList.contains('glass');
           const tile = node.classList.contains('highlight');
           if (tile) tileFeedback(node);
+          const slot = { rect: null };
+          cachedRects.push(slot);
+          node.addEventListener('pointerenter', () => {
+            if (!canPoint()) return;
+            slot.rect = node.getBoundingClientRect();
+          }, { passive: true });
           node.addEventListener('pointermove', event => {
             if (!canPoint() || event.pointerType === 'touch') return;
-            const rect = node.getBoundingClientRect();
+            const rect = slot.rect || (slot.rect = node.getBoundingClientRect());
+            if (!rect.width || !rect.height) return;
             const x = (event.clientX - rect.left) / rect.width;
             const y = (event.clientY - rect.top) / rect.height;
             node.classList.add('tracking');
@@ -3436,6 +3595,7 @@
             }
           }, { passive: true });
           const reset = () => {
+            slot.rect = null;
             node.classList.remove('tracking');
             for (const key of card ? ['--rx', '--ry'] : ['--pull-x', '--pull-y']) node.style.removeProperty(key);
             if (tile) for (const key of ['--pan-x', '--pan-y', '--edge-light', '--mx', '--my']) node.style.removeProperty(key);
@@ -3486,10 +3646,10 @@
         }
       }
       $('.handle').addEventListener('click', () => copyText(config.discord.tag, config.discord.tag));
-      $('#like').addEventListener('click', event => {
-        const liked = $('#like').getAttribute('aria-pressed') !== 'true';
-        $('#like').setAttribute('aria-pressed', String(liked));
-        $('#likes').textContent = liked ? '1' : '0';
+      likeBtn.addEventListener('click', event => {
+        const liked = likeBtn.getAttribute('aria-pressed') !== 'true';
+        likeBtn.setAttribute('aria-pressed', String(liked));
+        likesNode.textContent = liked ? '1' : '0';
         storage.write('liked', Number(liked));
         cursorMessage(liked ? 'LIKED' : 'LIKE');
         notify(liked ? 'Đã thích trang này' : 'Đã bỏ thích');
@@ -3737,6 +3897,15 @@
         const unit = Math.max(w / 1650, Math.min(w / 690, h / 896));
         eveningLake(paper(panorama, w / unit, h / unit, scale * unit), w / unit, h / unit);
       }
+      const passageLanterns = (() => {
+        const random = seededRandom(735);
+        return Array.from({ length: 64 }, (_, i) => ({
+          rFactor: .003 + .019 * (i / 64) ** 5,
+          start: random(),
+          uX: random(.025, .975),
+          idx: i
+        }));
+      })();
       function animatePassage() {
         if (!reelVisible || sceneTime - lastReelTime < .032) return;
         lastReelTime = sceneTime;
@@ -3749,27 +3918,94 @@
         film.drawImage(panorama, 0, 0, width, height);
         twinkle(film, width, height, t);
         const base = Math.min(w, h);
-        const random = seededRandom(735);
         lanternSprite ||= lanternImage();
-        for (let i = 0; i < 64; i++) {
-          const r = base * (.003 + .019 * (i / 64) ** 5);
-          const phase = (random() + t * (.018 + r / base)) % 1;
-          const x = random(.025, .975) * width + r * 1.6 * Math.sin(t * .77 + i);
+        for (let i = 0; i < passageLanterns.length; i++) {
+          const l = passageLanterns[i];
+          const r = base * l.rFactor;
+          const phase = (l.start + t * (.018 + l.rFactor)) % 1;
+          const x = l.uX * width + r * 1.6 * Math.sin(t * .77 + l.idx);
           const y = height * (.655 - phase * .73);
-          film.globalAlpha = Math.min(1, phase * 14, (1 - phase) * 8);
+          const alpha = Math.min(1, phase * 14, (1 - phase) * 8);
+          film.globalAlpha = alpha;
           film.drawImage(lanternSprite, x - r * 4, y - r * 4, r * 8, r * 8);
           if (phase < .5) {
-            film.globalAlpha *= .86 - 1.7 * phase;
+            film.globalAlpha = alpha * (.86 - 1.7 * phase);
+            const ryBase = height * 1.31 - y;
+            const rw = r * 1.4;
+            const rh = .88 + .036 * r;
+            const dr = r * .6;
             for (let k = 0; k < 12; k++) {
-              const dy = k * r * .25, dx = r * .6 * Math.sin(t * 3.86 + i + k * 3.47);
+              const dx = dr * Math.sin(t * 3.86 + l.idx + k * 3.47);
               film.fillStyle = k % 3 ? '#ffb1a298' : '#ffe6ad';
-              film.fillRect(x + dx - r * .7, height * 1.31 - y + dy, r * 1.4, .88 + .036 * r);
+              film.fillRect(x + dx - r * .7, ryBase + k * r * .25, rw, rh);
             }
           }
         }
         film.globalAlpha = 1;
         petalBreeze(film, width, height, t * .64, w < 700 ? 24 : 55);
         film.restore();
+      }
+      const passageCache = {
+        inPassage: null, showingLinks: null, heading: '', spark: '', reveal: '',
+        lift: '', spread: '', reelOpacity: '', guide: '', dusk: '', progress: '', titleMotion: ''
+      };
+      const AUTO_TRIGGER_P = .785;
+      const AUTO_REARM_P = .70;
+      const autoScroll = { active: false, startY: 0, targetY: 0, startTime: 0, duration: 0, m0: 1.4, cancelUpAccum: 0 };
+      let autoElsewhereArmed = true, programmaticJump = false;
+      let lastScrollY = scrollY, lastSyncedScrollY = -1, lastScrollTime = 0, scrollVelocity = 0, lastUserDir = 0;
+      let touchActive = false, touchStartY = 0, touchLastY = 0, pendingTouchAuto = false;
+      let scrollDirty = false, scrollHitAt = 0, scrollSettleTimer = 0, lastShadeOpacity = '';
+      function hermiteEase(u, m0) {
+        const u2 = u * u, u3 = u2 * u;
+        return (m0 - 2) * u3 + (3 - 2 * m0) * u2 + m0 * u;
+      }
+      function startAutoElsewhere(now = performance.now()) {
+        if (!geometry || reduce.matches || autoScroll.active) return;
+        const startY = scrollY, targetY = links.offsetTop, dist = targetY - startY;
+        if (dist <= 2) {
+          autoElsewhereArmed = false;
+          return;
+        }
+        const lenisVel = smoothScroll ? Math.max(0, (smoothScroll.velocity || 0) * 60) : 0;
+        const v0 = clamp(Math.max(lenisVel, scrollVelocity), 220, 1400);
+        const durSec = clamp((1.95 * dist) / Math.max(v0, 280), .42, .9);
+        const m0 = clamp((v0 * durSec) / dist, .9, 2.35);
+        autoScroll.active = true;
+        autoScroll.startY = startY;
+        autoScroll.targetY = targetY;
+        autoScroll.startTime = now;
+        autoScroll.duration = durSec * 1000;
+        autoScroll.m0 = m0;
+        autoScroll.cancelUpAccum = 0;
+        autoElsewhereArmed = false;
+        pendingTouchAuto = false;
+      }
+      function cancelAutoScroll(syncLenis = true) {
+        const wasActive = autoScroll.active;
+        autoScroll.active = false;
+        autoScroll.cancelUpAccum = 0;
+        pendingTouchAuto = false;
+        if (wasActive && syncLenis && smoothScroll) {
+          smoothScroll.scrollTo(scrollY, { immediate: true, force: true });
+        }
+      }
+      function stepAutoScroll(now) {
+        if (!autoScroll.active) return;
+        const u = clamp((now - autoScroll.startTime) / autoScroll.duration, 0, 1);
+        const nextY = u >= 1
+          ? autoScroll.targetY
+          : autoScroll.startY + (autoScroll.targetY - autoScroll.startY) * hermiteEase(u, autoScroll.m0);
+        if (smoothScroll) smoothScroll.scrollTo(nextY, { immediate: true, force: true });
+        else window.scrollTo(0, nextY);
+        scrollDirty = true;
+        if (u >= 1) autoScroll.active = false;
+      }
+      function setStyleCached(target, prop, value, cacheKey) {
+        if (passageCache[cacheKey] !== value) {
+          passageCache[cacheKey] = value;
+          target.style.setProperty(prop, value);
+        }
       }
       function syncPassage() {
         if (!geometry || !entered || reduce.matches || passage.hidden) return;
@@ -3783,21 +4019,41 @@
           reelVisible = visible;
           if (visible) { lastReelTime = -1; animatePassage(); }
         }
+        const occluded = Boolean(entered && !reduce.matches && !passage.hidden && geometry && scrollY >= start + 1 && p <= .810);
+        if (occluded !== sceneryOccluded) {
+          sceneryOccluded = occluded;
+          if (!occluded) {
+            needsSceneryResume = true;
+            flushToneFilter(true);
+          }
+        }
         if (p === previousStep) return;
         previousStep = p;
         const between = (a, b) => soften(clamp((p - a) / (b - a), 0, 1));
         const inPlace = between(.676, .962), reveal = between(.795, 1);
-        page.classList.toggle('in-passage', p < 1);
-        page.classList.toggle('showing-links', p > .88);
-        links.style.setProperty('--heading', useHeading ? '1' : '0');
-        links.style.setProperty('--spark', between(.943, 1));
-        links.style.setProperty('--reveal', reveal);
-        links.style.setProperty('--lift', `${(1 - reveal) * h * .125}px`);
-        links.style.setProperty('--spread', .947 + .053 * reveal);
-        reel.style.opacity = 1 - between(.813, 1);
-        reel.style.setProperty('--guide', between(0, .075) * (1 - between(.63, .777)));
-        reel.style.setProperty('--dusk', 1 - between(0, .16));
-        reel.style.setProperty('--progress', `${Math.min(100, p * 145)}%`);
+        const inPassage = p < 1;
+        if (passageCache.inPassage !== inPassage) {
+          passageCache.inPassage = inPassage;
+          page.classList.toggle('in-passage', inPassage);
+        }
+        const showingLinks = p > .88;
+        if (passageCache.showingLinks !== showingLinks) {
+          passageCache.showingLinks = showingLinks;
+          page.classList.toggle('showing-links', showingLinks);
+        }
+        setStyleCached(links, '--heading', useHeading ? '1' : '0', 'heading');
+        setStyleCached(links, '--spark', between(.943, 1).toFixed(4), 'spark');
+        setStyleCached(links, '--reveal', reveal.toFixed(4), 'reveal');
+        setStyleCached(links, '--lift', `${((1 - reveal) * h * .125).toFixed(2)}px`, 'lift');
+        setStyleCached(links, '--spread', (.947 + .053 * reveal).toFixed(4), 'spread');
+        const ro = (1 - between(.813, 1)).toFixed(4);
+        if (passageCache.reelOpacity !== ro) {
+          passageCache.reelOpacity = ro;
+          reel.style.opacity = ro;
+        }
+        setStyleCached(reel, '--guide', (between(0, .075) * (1 - between(.63, .777))).toFixed(4), 'guide');
+        setStyleCached(reel, '--dusk', (1 - between(0, .16)).toFixed(4), 'dusk');
+        setStyleCached(reel, '--progress', `${Math.min(100, p * 145).toFixed(2)}%`, 'progress');
         const c = lettering;
         c.clearRect(0, 0, w, h);
         if (p < .096 || p === 1) return;
@@ -3813,7 +4069,7 @@
         c.fillStyle = '#040307';
         c.fillRect(0, 0, w, h);
         if (useHeading) {
-          links.style.setProperty('--title-motion', `translate(${centerX - endX}px,${centerY - titleY}px) scale(${zoom / endScale})`);
+          setStyleCached(links, '--title-motion', `translate(${(centerX - endX).toFixed(2)}px,${(centerY - titleY).toFixed(2)}px) scale(${(zoom / endScale).toFixed(4)})`, 'titleMotion');
           c.restore();
           return;
         }
@@ -3839,39 +4095,94 @@
         landscape.style.transform = `translate3d(${-x * 6}px,${-y * 5 - p * 17}px,0) scale(${1 + p * .057})`;
         branches.style.transform = `translate3d(${-x * 13}px,${-y * 10 - p * 34}px,0) scale(${1 + p * .111})`;
       }
-      function syncScroll() {
-        pageOffset = clamp(scrollY / Math.max(innerHeight, 1), 0, 1);
+      function updateScrollPointer(now, force = false) {
+        if (!pointer.visible || sceneryOccluded || autoScroll.active) return;
+        if (!force && now - scrollHitAt < 120) return;
+        scrollHitAt = now;
+        pointer.lastTarget = document.elementFromPoint(pointer.x, pointer.y);
+        refreshCursor();
+      }
+      function checkAutoElsewhere(now, deltaY) {
+        if (!entered || reduce.matches || !geometry || passage.hidden) return;
+        const p = clamp((scrollY - geometry.start) / geometry.distance, 0, 1);
+        if (p < AUTO_REARM_P) {
+          autoElsewhereArmed = true;
+          pendingTouchAuto = false;
+          return;
+        }
+        if (programmaticJump || autoScroll.active || !autoElsewhereArmed) return;
+        if (p >= AUTO_TRIGGER_P && p < .992 && deltaY > .5 && lastUserDir >= 0) {
+          if (touchActive) {
+            pendingTouchAuto = true;
+          } else {
+            startAutoElsewhere(now);
+          }
+        }
+      }
+      function syncScroll(now = performance.now()) {
+        const curY = scrollY;
+        const deltaY = curY - lastScrollY;
+        const dtSec = lastScrollTime ? Math.max(.004, (now - lastScrollTime) / 1000) : .016;
+        if (Math.abs(deltaY) > .1) {
+          const instVel = deltaY / dtSec;
+          scrollVelocity = mix(scrollVelocity, instVel, .35);
+          if (!autoScroll.active && !programmaticJump) {
+            lastUserDir = deltaY > 0 ? 1 : -1;
+          }
+        } else {
+          scrollVelocity *= .6;
+        }
+        lastScrollY = curY;
+        lastSyncedScrollY = curY;
+        lastScrollTime = now;
+        invalidateRects();
+        pageOffset = clamp(curY / Math.max(innerHeight, 1), 0, 1);
         syncPassage();
-        shade.style.opacity = (pageOffset * .61).toFixed(3);
-        if (pointer.visible) {
-          pointer.lastTarget = document.elementFromPoint(pointer.x, pointer.y);
-          refreshCursor();
+        checkAutoElsewhere(now, deltaY);
+        const shadeOp = (pageOffset * .61).toFixed(3);
+        if (shadeOp !== lastShadeOpacity) {
+          lastShadeOpacity = shadeOp;
+          shade.style.opacity = shadeOp;
+        }
+        updateScrollPointer(now, false);
+        clearTimeout(scrollSettleTimer);
+        if (pointer.visible && !sceneryOccluded && !autoScroll.active) {
+          scrollSettleTimer = setTimeout(() => updateScrollPointer(performance.now(), true), 100);
         }
         placeScenery();
+      }
+      function flushScroll(time) {
+        scrollDirty = false;
+        syncScroll(time);
+        if (activeTimeline && window.ScrollTrigger) window.ScrollTrigger.update();
       }
       function frame(time) {
         if (document.hidden) return;
         if (reduce.matches) { syncMotion(); return; }
         const dt = lastDraw ? clamp(time - lastDraw, 1, 54) : 16;
         lastDraw = time;
+        if (autoScroll.active) stepAutoScroll(time);
+        else if (smoothScroll) smoothScroll.raf(time);
+        if (scrollDirty || autoScroll.active || scrollY !== lastSyncedScrollY) {
+          flushScroll(time);
+        }
         animateScenery(dt);
         if (reelVisible) animatePassage();
         if (entered && previousStep > .795 && visibleTiles.size) animateTiles(dt);
-        if (smoothScroll) smoothScroll.raf(time);
         moveCursor(dt);
-        if (Math.abs(pointer.targetX - pointer.driftX) > .0005 || Math.abs(pointer.targetY - pointer.driftY) > .0005) {
+        if (!sceneryOccluded && (Math.abs(pointer.targetX - pointer.driftX) > .0005 || Math.abs(pointer.targetY - pointer.driftY) > .0005)) {
           const follow = 1 - Math.exp(-dt / 252);
           pointer.driftX = mix(pointer.driftX, pointer.targetX, follow);
           pointer.driftY = mix(pointer.driftY, pointer.targetY, follow);
           placeScenery();
         }
         if (time - lastSnow >= 15) {
-          snowfall(Math.min(time - lastSnow, 48), time);
+          if (!sceneryOccluded) snowfall(Math.min(time - lastSnow, 48), time);
           lastSnow = time;
         }
         if (entered && engine.playing && time - lastAudioDraw > 59) {
           if (!engine.dragging) progress();
-          if (pageOffset < .91) meter();
+          if (pageOffset < .91 && !sceneryOccluded) meter();
           lastAudioDraw = time;
         }
         animationFrame = requestAnimationFrame(frame);
@@ -3914,6 +4225,9 @@
         }
         if (reduce.matches) {
           reelVisible = false;
+          sceneryOccluded = false;
+          needsSceneryResume = true;
+          cancelAutoScroll(false);
           page.classList.remove('in-passage', 'showing-links');
           return;
         }
@@ -3924,7 +4238,6 @@
         if (window.gsap && window.ScrollTrigger) {
           const { gsap, ScrollTrigger } = window;
           gsap.registerPlugin(ScrollTrigger);
-          if (smoothScroll) smoothScroll.on('scroll', ScrollTrigger.update);
           activeTimeline = gsap.context(() => {
             gsap.to(dashboard, {
               y: () => Math.min(90, innerHeight * .1), ease: 'none',
@@ -3960,18 +4273,27 @@
           });
         }
       }
+      let jumpTimer;
       function jumpTo(selector) {
+        cancelAutoScroll(false);
+        clearTimeout(jumpTimer);
+        programmaticJump = true;
+        autoElsewhereArmed = selector !== '#elsewhere';
         const destination = $(selector);
         const target = selector === '#home' ? mute : destination.querySelector('a');
-        const focus = () => target?.focus({ preventScroll: true });
+        const finish = () => {
+          programmaticJump = false;
+          target?.focus({ preventScroll: true });
+        };
         if (smoothScroll) {
           // Native keyboard focus can move the viewport before Lenis sees a scroll event.
           smoothScroll.reset();
-          if (selector === '#elsewhere') smoothScroll.scrollTo(links.offsetTop, { duration: 2.95, easing: soften, onComplete: focus });
-          else smoothScroll.scrollTo(0, { duration: 1.25, onComplete: focus });
+          if (selector === '#elsewhere') smoothScroll.scrollTo(links.offsetTop, { duration: 2.95, easing: soften, onComplete: finish });
+          else smoothScroll.scrollTo(0, { duration: 1.25, onComplete: finish });
         } else {
           destination.scrollIntoView({ behavior: reduce.matches ? 'instant' : 'smooth', block: 'start' });
-          focus();
+          jumpTimer = setTimeout(() => { programmaticJump = false; }, reduce.matches ? 50 : 900);
+          target?.focus({ preventScroll: true });
         }
       }
       for (const link of $$('.cue, .back-top')) {
@@ -3982,6 +4304,7 @@
       }
       links.addEventListener('focusin', event => {
         if (!entered || reduce.matches || !geometry || !event.target.matches(':focus-visible')) return;
+        cancelAutoScroll(false);
         const top = links.offsetTop;
         if (scrollY < top) {
           window.scrollTo(0, top);
@@ -4163,10 +4486,15 @@
         if (event.key === 'Escape') {
           stopHold();
           if (toast.classList.contains('visible')) toast.classList.remove('visible');
-          else if ($('.volume-box').contains(document.activeElement) || $('.volume-box').classList.contains('open')) {
-            $('.volume-box').classList.remove('open');
+          else if (volumeBox.contains(document.activeElement) || volumeBox.classList.contains('open')) {
+            volumeBox.classList.remove('open');
             document.activeElement.blur();
           } else pauseMusic();
+        } else if (event.key === 'ArrowUp' || event.key === 'PageUp' || event.key === 'Home') {
+          lastUserDir = -1;
+          cancelAutoScroll();
+        } else if (event.key === 'ArrowDown' || event.key === 'PageDown') {
+          lastUserDir = 1;
         } else if (event.key === ' ' && event.target.closest('a')) {
           event.preventDefault();
           event.target.closest('a').click();
@@ -4180,7 +4508,9 @@
           hidePointer();
           stopHold();
           cancelOpening();
+          cancelAutoScroll();
           clearTimeout(clockTimer);
+          clearTimeout(scrollSettleTimer);
         } else {
           syncClock();
           if (!engine.dragging) progress();
@@ -4196,6 +4526,7 @@
       function syncMotion() {
         if (reducedActive === reduce.matches) return;
         reducedActive = reduce.matches;
+        cancelAutoScroll(false);
         hidePointer();
         $$('.tracking').forEach(node => {
           node.classList.remove('tracking');
@@ -4213,8 +4544,57 @@
       }
       reduce.addEventListener('change', syncMotion);
       fine.addEventListener('change', () => { hidePointer(); selectionState(); });
-      window.addEventListener('scroll', syncScroll, { passive: true });
+      window.addEventListener('wheel', event => {
+        if (event.deltaY > 0) lastUserDir = 1;
+        else if (event.deltaY < 0) lastUserDir = -1;
+        if (autoScroll.active) {
+          if (event.deltaY < 0) {
+            autoScroll.cancelUpAccum += -event.deltaY;
+            if (event.deltaY < -4 || autoScroll.cancelUpAccum >= 18) {
+              cancelAutoScroll();
+            }
+          } else if (event.deltaY > 0) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+          }
+        }
+      }, { passive: false, capture: true });
+      window.addEventListener('touchstart', event => {
+        if (!event.touches.length) return;
+        touchActive = true;
+        touchStartY = touchLastY = event.touches[0].clientY;
+        pendingTouchAuto = false;
+      }, { passive: true });
+      window.addEventListener('touchmove', event => {
+        if (!event.touches.length) return;
+        const y = event.touches[0].clientY;
+        const dy = y - touchLastY;
+        touchLastY = y;
+        if (dy < -1) lastUserDir = 1;
+        else if (dy > 1) lastUserDir = -1;
+        if (autoScroll.active && dy > 4) {
+          cancelAutoScroll();
+        }
+      }, { passive: true });
+      const endTouch = () => {
+        touchActive = false;
+        if (pendingTouchAuto && entered && !reduce.matches && geometry && !passage.hidden && !programmaticJump) {
+          const p = clamp((scrollY - geometry.start) / geometry.distance, 0, 1);
+          if (p >= AUTO_TRIGGER_P && p < .992 && lastUserDir > 0) {
+            startAutoElsewhere(performance.now());
+          }
+        }
+        pendingTouchAuto = false;
+      };
+      window.addEventListener('touchend', endTouch, { passive: true });
+      window.addEventListener('touchcancel', endTouch, { passive: true });
+      window.addEventListener('scroll', () => {
+        if (reduce.matches || document.hidden) syncScroll();
+        else scrollDirty = true;
+      }, { passive: true });
       window.addEventListener('resize', () => {
+        cancelAutoScroll(false);
+        invalidateRects();
         clearTimeout(sizeTimer);
         sizeTimer = setTimeout(() => {
           drawScenery();
@@ -4250,6 +4630,9 @@
       document.fonts?.ready.then(marquee);
       document.fonts?.addEventListener('loadingdone', () => { if (entered) measurePassage(); });
       async function prepareExtras() {
+        while (entryHold || document.body.classList.contains('departing')) {
+          await new Promise(resolve => setTimeout(resolve, 180));
+        }
         const tiles = new WeakMap();
         const visible = (node, show) => {
           node.classList.toggle('in-view', show);
