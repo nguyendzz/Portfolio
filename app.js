@@ -1,0 +1,4130 @@
+const PROFILE_CONFIG = {
+  name: 'Phan Lâm Nguyên',
+  tagline: 'chill guy',
+  location: 'TP. Hồ Chí Minh',
+  timezone: 'Asia/Ho_Chi_Minh',
+  website: 'https://nguyenparis.id.vn',
+  email: 'nguyendz290@gmail.com',
+  visitEndpoint: 'https://nguyenparis-visits.nguyendz290.workers.dev/visit',
+  images: { background: '', avatar: './media/avatar/avatar.png', logo: '', discordBanner: '' },
+  social: {
+    discord: 'https://discord.com/users/616194434765291540',
+    locket: 'https://locket.cam/nguyendzvcut',
+    github: 'https://github.com/nguyendzz/',
+    instagram: 'https://www.instagram.com/lwzngyn/',
+    facebook: 'https://www.facebook.com/nguyenphwn/'
+  },
+  featured: { name: 'Nguyen Paris', url: '', description: '' },
+  discord: { tag: 'nguyen_dzz', bio: '', status: 'player' },
+  highlightsTitle: 'Elsewhere',
+  highlights: [
+    { social: 'github', title: 'GitHub', description: '', url: '', image: '', scene: 'lake' },
+    { social: 'instagram', title: 'Instagram', description: '', url: '', image: '', scene: 'city' },
+    { social: 'locket', title: 'Locket', description: '', url: '', image: '', scene: 'banner' },
+    { social: 'facebook', title: 'Facebook', description: '', url: '', image: '', scene: 'lanterns' },
+    { social: 'tiktok', title: 'TikTok', description: '', url: 'https://www.tiktok.com/@lwzng', image: '', scene: 'meteors' }
+  ],
+  accents: [
+    { color: '#FFAFC7', bright: '#FF8EB8', name: 'Hồng pastel' },
+    { color: '#A8D8FF', bright: '#75BFFF', name: 'Băng xanh' },
+    { color: '#CBB4FF', bright: '#AE91FF', name: 'Tím sương' },
+    { color: '#9BF2D8', bright: '#62E6BE', name: 'Ngọc bạc hà' },
+    { color: '#FFD2A6', bright: '#FFB26B', name: 'Cam đào ánh trăng' },
+    { color: '#9BEEFF', bright: '#5CE1FF', name: 'Lam ngọc cực quang' },
+    { color: '#F7B8FF', bright: '#EA8AFF', name: 'Tím phong lan' },
+    { color: '#FFB3B3', bright: '#FF858E', name: 'San hô sương sớm' }
+  ],
+  colorCycleSeconds: 128,
+  volume: 38,
+  holdSound: true,
+  tracks: [
+    { title: 'Midnight Bloom', subtitle: 'Ambient lo-fi', src: './media/music/01.mp3', cover: '', bpm: 80, scene: 'city' },
+    { title: 'Silver Lake', subtitle: 'Dream ambient', src: './media/music/02.mp3', cover: '', bpm: 72, scene: 'lake' },
+    { title: 'When the Last Petal Falls', subtitle: 'Night lo-fi', src: './media/music/03.mp3', cover: '', bpm: 75, scene: 'twilight' }
+  ]
+};
+
+if (window.BIO_CONFIG && typeof window.BIO_CONFIG === 'object') {
+  const custom = window.BIO_CONFIG;
+  for (const key of ['name', 'tagline', 'location', 'timezone', 'website', 'email', 'highlightsTitle', 'colorCycleSeconds', 'volume', 'holdSound']) {
+    if (custom[key] !== undefined) PROFILE_CONFIG[key] = custom[key];
+  }
+  for (const group of ['images', 'social', 'featured', 'discord']) {
+    if (custom[group] && typeof custom[group] === 'object') {
+      Object.assign(PROFILE_CONFIG[group], custom[group]);
+    }
+  }
+  for (const list of ['highlights', 'accents', 'tracks']) {
+    if (Array.isArray(custom[list]) && custom[list].length) {
+      PROFILE_CONFIG[list] = custom[list];
+    }
+  }
+  try { delete window.BIO_CONFIG; } catch { window.BIO_CONFIG = undefined; }
+}
+
+(() => {
+  'use strict';
+  const config = PROFILE_CONFIG;
+  const $ = selector => document.querySelector(selector);
+  const $$ = selector => Array.from(document.querySelectorAll(selector));
+  const root = document.documentElement;
+  const clamp = (x, min, max) => Math.max(min, Math.min(max, x));
+  const mix = (a, b, t) => a + (b - a) * t;
+  const tau = Math.PI * 2;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  let reducedActive = reduce.matches;
+  const fine = matchMedia('(pointer: fine) and (hover: hover)');
+  const manualDialog = $('.copy-dialog');
+  const standardPage = ['http:', 'https:', 'file:'].includes(location.protocol);
+  const canPoint = () => fine.matches && !reduce.matches && !manualDialog.open;
+  const el = (tag, className, text) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+  function loadEnhancements() {
+    if (!standardPage) return;
+    if (navigator.onLine === false) {
+      window.addEventListener('online', loadEnhancements, { once: true });
+      return;
+    }
+    const style = el('link');
+    style.rel = 'stylesheet';
+    style.href = 'https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Lora:ital,wght@1,500&family=Nunito:wght@1000&display=swap';
+    style.onload = () => {
+      document.fonts.load('1000 80px Nunito', '12:34').then(fonts => {
+        if (fonts.length) clock.classList.remove('drawn');
+      }).catch(() => {});
+      document.fonts.ready.then(() => {
+        marquee();
+        if (activeTimeline) window.ScrollTrigger.refresh();
+      });
+    };
+    document.head.append(style);
+    const libraries = [
+      'https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js',
+      'https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js',
+      'https://cdn.jsdelivr.net/npm/lenis@1.3.15/dist/lenis.min.js'
+    ];
+    const pending = libraries.map(src => new Promise(resolve => {
+      const script = el('script');
+      script.async = false;
+      script.src = src;
+      script.onload = script.onerror = resolve;
+      document.head.append(script);
+    }));
+    Promise.all(pending).then(() => {
+      if (entered && ((!activeTimeline && window.ScrollTrigger) || (!smoothScroll && window.Lenis))) setupScroll();
+    });
+  }
+  const icon = (id, classes = 'i solid') => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const use = document.createElementNS(svg.namespaceURI, 'use');
+    svg.setAttribute('class', classes);
+    svg.setAttribute('aria-hidden', 'true');
+    use.setAttribute('href', '#' + id);
+    svg.append(use);
+    return svg;
+  };
+  function picture(container, path) {
+    if (!path) return;
+    const img = new Image();
+    img.alt = '';
+    img.onload = () => {
+      const previous = container.querySelector('svg, canvas, img');
+      if (!previous) return;
+      if (previous.matches('.tile-art')) img.className = 'tile-art';
+      previous.replaceWith(img);
+    };
+    img.src = path;
+  }
+  const absoluteURL = url => !url || /^(?:https?:|\.\.?\/|\/)/i.test(url) ? url : 'https://' + url;
+  const external = (node, url) => {
+    node.href = absoluteURL(url);
+    node.target = '_blank';
+    node.rel = 'noopener noreferrer';
+    node.dataset.cursor = 'VIEW';
+    return node;
+  };
+  const storage = {
+    read(key, fallback) {
+      try { return localStorage.getItem('nguyenparis.' + key) ?? fallback; }
+      catch { return fallback; }
+    },
+    write(key, value) {
+      try { localStorage.setItem('nguyenparis.' + key, String(value)); } catch {}
+    }
+  };
+  const page = $('#page');
+  const gate = $('#gate');
+  const gateMeter = $('.gate-meter');
+  const gateStage = $('.gate-stage');
+  const gatePercent = $('.gate-percent');
+  const gateIdle = gateStage.textContent;
+  const gateDuration = 2000;
+  const canLogVisit = () => location.origin === 'https://nguyenparis.id.vn' &&
+    /^https:\/\/nguyenparis-visits\.[a-z0-9-]+\.workers\.dev\/visit$/.test(config.visitEndpoint);
+  let visitLogged = false;
+  function logVisit() {
+    if (visitLogged || !canLogVisit()) return;
+    visitLogged = true;
+    fetch(config.visitEndpoint, {
+      method: 'POST', headers: { 'X-Visit-Consent': '1' }, credentials: 'omit',
+      referrerPolicy: 'no-referrer', redirect: 'error', keepalive: true
+    }).catch(() => {});
+  }
+  logVisit();
+  document.body.style.setProperty('--hold-time', gateDuration + 'ms');
+  const clock = $('#clock');
+  const clockTimeNode = clock.querySelector('time');
+  const numeralPaths = $$('.numerals path');
+  const dateNode = $('#date');
+  const nameNode = $('#display-name');
+  const toast = $('#toast');
+  const toastTextNode = toast.querySelector('span');
+  const elapsedNode = $('#elapsed');
+  const durationNode = $('#duration');
+  const likeBtn = $('#like');
+  const likesNode = $('#likes');
+  const viewsNode = $('#views');
+  const bioNode = $('#bio');
+  const dotStatus = $('.dot-status');
+  const volumeBox = $('.volume-box');
+  const trackTitleNode = $('.track-title');
+  const trackWindowNode = $('.track-window');
+  const pageTitle = '@' + config.discord.tag;
+  let entered = false;
+  let toastTimer;
+  let accent = 0;
+  let smoothScroll;
+  let activeTimeline;
+  let revealObserver;
+  let animationFrame;
+  function notify(message) {
+    clearTimeout(toastTimer);
+    toastTextNode.textContent = message;
+    toast.classList.add('visible');
+    toastTimer = setTimeout(() => toast.classList.remove('visible'), 2350);
+  }
+  function letterWave(tagline) {
+    const line = el('span', 'letters');
+    line.setAttribute('role', 'group');
+    line.setAttribute('aria-label', tagline.textContent);
+    const slots = Array.from(tagline.textContent, char => {
+      const slot = el('span', 'letter');
+      slot.setAttribute('aria-hidden', 'true');
+      slot.append(el('span', '', char));
+      line.append(slot);
+      return slot;
+    });
+    tagline.replaceChildren(line);
+    let last = -1;
+    let slotWidths = [];
+    function measureSlots() {
+      slotWidths = slots.map(slot => slot.firstChild.offsetWidth);
+    }
+    measureSlots();
+    document.fonts?.ready.then(measureSlots);
+    window.addEventListener('resize', measureSlots, { passive: true });
+    function reset() {
+      last = -1;
+      line.classList.remove('waving');
+      tagline.style.removeProperty('--heart-shift');
+      for (const slot of slots) slot.firstChild.style.removeProperty('transform');
+    }
+    function pointAt(event) {
+      if (reduce.matches || !event.isPrimary) return;
+      if (event.buttons && event.pointerType === 'mouse') { reset(); return; }
+      const hit = event.type === 'pointermove' && event.pointerType !== 'mouse'
+        ? document.elementFromPoint(event.clientX, event.clientY) : event.target;
+      const index = slots.indexOf(hit);
+      if (index === last) return;
+      if (index < 0 || slots[index].textContent === ' ') { reset(); return; }
+      last = index;
+      if (!slotWidths.length || slotWidths[index] === 0) measureSlots();
+      const growth = slots.map((slot, i) => slot.textContent === ' ' ? 0 : .75 * Math.exp(-((i - index) ** 2) / .98));
+      const extra = slotWidths.map((w, i) => w * growth[i]);
+      let shift = -extra.slice(0, index).reduce((sum, n) => sum + n, 0) - extra[index] / 2;
+      line.classList.add('waving');
+      slots.forEach((slot, i) => {
+        const dx = shift + extra[i] / 2, dy = -.27 * growth[i];
+        slot.firstChild.style.transform = `translate(${dx.toFixed(2)}px,${dy.toFixed(3)}em) scale(${(1 + growth[i]).toFixed(3)})`;
+        shift += extra[i];
+      });
+      tagline.style.setProperty('--heart-shift', `${shift.toFixed(2)}px`);
+    }
+    for (const type of ['pointerover', 'pointermove', 'pointerdown']) line.addEventListener(type, pointAt, { passive: true });
+    for (const type of ['pointercancel', 'pointerleave']) line.addEventListener(type, reset);
+    line.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') reset(); });
+    window.addEventListener('blur', reset);
+    reduce.addEventListener('change', reset);
+  }
+  function populate() {
+    $('#sound-hint').hidden = !config.holdSound || !config.volume;
+    $('#full-name').textContent = config.name;
+    nameNode.textContent = config.name;
+    const tagline = $('#tagline');
+    tagline.textContent = config.tagline;
+    tagline.classList.toggle('pixel', config.tagline === 'chill guy');
+    tagline.hidden = !config.tagline;
+    if (tagline.classList.contains('pixel')) letterWave(tagline);
+    $('#city').textContent = config.location;
+    $('#handle').textContent = config.discord.tag;
+    $('.handle').setAttribute('aria-label', 'Sao chép tên Discord ' + config.discord.tag);
+    external($('.profile-link'), config.social.discord);
+    external($('.featured'), config.featured.url || config.website);
+    $('.site-name').textContent = config.featured.name;
+    $('.site-detail').textContent = config.featured.description || new URL($('.featured').href).hostname;
+    $$('.avatar').forEach(node => picture(node, config.images.avatar));
+    picture($('.site-mark'), config.images.logo);
+    picture($('.banner'), config.images.discordBanner);
+    const labels = { discord: 'Discord', locket: 'Locket', github: 'GitHub', instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok' };
+    Object.entries(config.social).forEach(([id, url]) => {
+      if (!url) return;
+      const link = external(el('a', 'round magnetic'), url);
+      link.dataset.app = id;
+      link.setAttribute('aria-label', labels[id] || id);
+      link.append(icon(labels[id] ? id : 'globe'));
+      $('.socials').append(link);
+    });
+    $('#highlights-title').textContent = config.highlightsTitle;
+    config.highlights.forEach((item, i) => {
+      const url = item.url || config.social[item.social];
+      if (!url) return;
+      const link = external(el('a', 'glass highlight'), url);
+      link.dataset.app = item.social || 'site';
+      link.dataset.reveal = '';
+      link.style.setProperty('--phase', `${i * -2350}ms`);
+      const view = el('span', 'tile-view');
+      const gloss = el('span', 'tile-gloss');
+      const art = el('canvas', 'tile-art');
+      art.dataset.scene = item.scene || 'twilight';
+      art.setAttribute('aria-hidden', 'true');
+      view.append(art);
+      const text = el('span', 'tile-content');
+      const handle = link.pathname.split('/').filter(Boolean).pop();
+      const description = item.description || (item.social && handle ? '@' + handle.replace(/^@/, '') : link.hostname.replace(/^www\./, ''));
+      const lines = el('span');
+      lines.append(el('strong', '', item.title), el('small', '', description));
+      const badge = el('span', 'tile-badge center');
+      badge.append(icon(labels[item.social] ? item.social : 'globe'));
+      text.append(badge, lines);
+      link.append(view, gloss, text, icon('arrow', 'i arrow'));
+      $('.highlights').append(link);
+      picture(view, item.image);
+    });
+    const website = absoluteURL(config.website);
+    const contacts = $('.copy-links');
+    function copyButton(label, value, compact = false) {
+      const button = el('button', '', compact ? '' : label);
+      button.type = 'button';
+      button.setAttribute('aria-label', 'Sao chép ' + label);
+      button.dataset.press = '';
+      button.dataset.cursor = 'COPY';
+      button.append(icon('copy', 'i'));
+      button.addEventListener('click', () => copyText(value, label));
+      return button;
+    }
+    if (website) contacts.append(copyButton(new URL(website, document.baseURI).hostname, website));
+    if (config.social.github) contacts.append(copyButton('GitHub', absoluteURL(config.social.github)));
+    if (config.email) {
+      const box = el('div', 'email');
+      const mail = el('a');
+      mail.href = 'mailto:' + config.email;
+      mail.dataset.cursor = 'MAIL';
+      mail.append(icon('mail', 'i'), config.email);
+      box.append(mail, copyButton('email', config.email, true));
+      contacts.append(box);
+    }
+  }
+
+  function seededRandom(seed) {
+    let state = seed >>> 0;
+    return (low = 0, high = 1) => {
+      state = (Math.imul(1664525, state) + 1013904223) >>> 0;
+      return low + (high - low) * state / 4294967296;
+    };
+  }
+  const noiseGrid = new Float32Array(256 * 256);
+  const noiseSeed = seededRandom(635);
+  for (let i = 0; i < noiseGrid.length; i++) noiseGrid[i] = noiseSeed(-1, 1);
+  function noise(x, y = 0) {
+    const xi = Math.floor(x), yi = Math.floor(y);
+    const a = (yi & 255) << 8, b = ((yi + 1) & 255) << 8;
+    const l = xi & 255, r = (xi + 1) & 255;
+    let u = x - xi, v = y - yi;
+    u = u * u * (3 - 2 * u);
+    v = v * v * (3 - 2 * v);
+    return mix(mix(noiseGrid[a + l], noiseGrid[a + r], u), mix(noiseGrid[b + l], noiseGrid[b + r], u), v);
+  }
+  function fractal(x, y) {
+    return noise(x, y) * .51 + noise(x * 2.16, y * 2.16) * .245 + noise(x * 4.7, y * 4.7) * .135 + noise(x * 9.4, y * 9.4) * .067 + noise(x * 20.9, y * 20.9) * .043;
+  }
+  function paper(canvas, width, height, scale = 1) {
+    canvas.width = Math.round(width * scale);
+    canvas.height = Math.round(height * scale);
+    const c = canvas.getContext('2d');
+    c.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
+    return c;
+  }
+  function ramp(c, x0, y0, x1, y1, colors) {
+    const gradient = c.createLinearGradient(x0, y0, x1, y1);
+    colors.forEach((color, i) => gradient.addColorStop(i / (colors.length - 1), color));
+    return gradient;
+  }
+  const glowSprites = new Map();
+  function glowSprite(color) {
+    let sprite = glowSprites.get(color);
+    if (sprite) return sprite;
+    sprite = el('canvas');
+    sprite.width = sprite.height = 128;
+    const g = sprite.getContext('2d');
+    const light = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    light.addColorStop(0, color);
+    light.addColorStop(1, 'transparent');
+    g.fillStyle = light;
+    g.fillRect(0, 0, 128, 128);
+    if (glowSprites.size >= 48) glowSprites.delete(glowSprites.keys().next().value);
+    glowSprites.set(color, sprite);
+    return sprite;
+  }
+  function glow(c, x, y, rx, ry, color, strength = 1) {
+    if (rx <= 0 || ry <= 0 || strength <= 0) return;
+    const prev = c.globalAlpha;
+    c.globalAlpha = prev * strength;
+    c.drawImage(glowSprite(color), x - rx, y - ry, rx * 2, ry * 2);
+    c.globalAlpha = prev;
+  }
+  function disc(c, x, y, radius, color) {
+    c.fillStyle = color;
+    c.beginPath();
+    c.arc(x, y, radius, 0, tau);
+    c.fill();
+  }
+  function shape(c, points, color, stroke = 0) {
+    c.beginPath();
+    c.moveTo(points[0], points[1]);
+    for (let i = 2; i < points.length; i += 2) c.lineTo(points[i], points[i + 1]);
+    if (stroke) {
+      c.strokeStyle = color;
+      c.lineWidth = stroke;
+      c.stroke();
+    } else {
+      c.fillStyle = color;
+      c.fill();
+    }
+  }
+  const pathCache = new Map();
+  function fillPath(c, path, color) {
+    let p = pathCache.get(path);
+    if (!p) {
+      p = new Path2D(path);
+      pathCache.set(path, p);
+    }
+    c.fillStyle = color;
+    c.fill(p);
+  }
+  function starField(c, w, h, random, count, maxRadius, color) {
+    c.save();
+    for (let i = 0; i < count; i++) {
+      const x = random(0, w), y = random(0, h);
+      const radius = (.17 + Math.pow(random(), 6) * .83) * maxRadius;
+      c.globalAlpha = random(.16, .96);
+      if (radius > maxRadius * .77) {
+        glow(c, x, y, radius * 6, radius * 6, color, .29);
+        if (random() < .33) {
+          shape(c, [x, y - radius * 5, x + radius * .48, y - radius * .37, x + radius * 3.8, y, x + radius * .48, y + radius * .37, x, y + radius * 5, x - radius * .48, y + radius * .37, x - radius * 3.8, y, x - radius * .48, y - radius * .37], color);
+        }
+      }
+      disc(c, x, y, radius, color);
+    }
+    c.restore();
+  }
+  const lunarMaps = new Map();
+  function lunarDisc(c, x, y, radius, tint = '#fbfaff') {
+    glow(c, x, y, radius * 7.6, radius * 7.6, tint, .14);
+    glow(c, x, y, radius * 3.5, radius * 3.5, tint, .36);
+    glow(c, x, y, radius * 1.6, radius * 1.6, tint, .52);
+    disc(c, x, y, radius, tint);
+    const size = Math.round(radius * 3);
+    let map = lunarMaps.get(size);
+    if (!map) {
+      map = el('canvas');
+      const m = paper(map, size, size);
+      const image = m.createImageData(size, size);
+      const pixels = image.data;
+      for (let ry = 0; ry < size; ry++) {
+        const v = ry / size - .5;
+        for (let rx = 0; rx < size; rx++) {
+          const u = rx / size - .5;
+          const distance = Math.sqrt(u * u + v * v) * 2;
+          if (distance > 1) continue;
+          const shadow = fractal(18 + u * 7, 11 + v * 7);
+          const crater = Math.pow(clamp((shadow + .33) * 1.3, 0, 1), 1.8);
+          pixels[(ry * size + rx) * 4 + 3] = (crater * 52 + 7 * distance) * clamp(8 - distance * 8, 0, 1);
+        }
+      }
+      m.putImageData(image, 0, 0);
+      if (lunarMaps.size >= 8) lunarMaps.delete(lunarMaps.keys().next().value);
+      lunarMaps.set(size, map);
+    }
+    c.drawImage(map, x - radius, y - radius, radius * 2, radius * 2);
+  }
+  function clouds(w, h, cx, cy, tone, drift = false) {
+    const img = el('canvas');
+    const sw = Math.ceil(Math.min(w, 1450) * .82), sh = Math.ceil(h * .83);
+    const ctx = paper(img, sw, sh);
+    const cloud = ctx.createImageData(sw, sh);
+    const pixels = cloud.data;
+    for (let j = 0; j < sh; j++) {
+      const v = j / sh;
+      for (let i = 0; i < sw; i++) {
+        const u = i / sw;
+        const x = u * 6.8, y = v * 10.1;
+        const t = noise(x * .77, y * .8);
+        const f = fractal(x + 13.5 + t * .41, y * 1.54 + t * .56 + 7.1);
+        const distance = (u - cx) ** 2 * 7 + (v - cy) ** 2;
+        const exposure = .2 + .8 / (1 + distance * 6.5);
+        const density = clamp((f + .08) * 2.7, 0, 1);
+        const edge = Math.pow(1 - density, 1.3);
+        const p = 4 * (j * sw + i);
+        const shade = .16 + .78 * edge + .28 * (1 - v);
+        pixels[p] = shade * tone[0];
+        pixels[p + 1] = shade * tone[1];
+        pixels[p + 2] = shade * tone[2];
+        const fade = drift ? Math.min(1, u * 5, (1 - u) * 5, (1 - v) * 5) : 1;
+        pixels[p + 3] = density * exposure * (190 + v * 80) * fade;
+      }
+    }
+    ctx.putImageData(cloud, 0, 0);
+    return img;
+  }
+  async function cloudBank(canvas, w, h, layer) {
+    const width = Math.round(clamp(w * .68, 532, 1152));
+    const height = Math.round(clamp(h * .32, 176, 360));
+    const ratio = Math.round(clamp(w / h, .65, 2.2) * 20) / 20;
+    const key = `${width}-${height}-${ratio}`;
+    if (canvas.dataset.bank === key) return;
+    canvas.dataset.bank = key;
+    const ctx = canvas.getContext('2d');
+    const field = ctx.createImageData(width, height);
+    const data = field.data;
+    const span = ratio * (layer ? 3.7 : 5.2);
+    const seed = layer ? 59.4 : 91.2;
+    const value = (x, y) => {
+      const bend = noise(x * 1.19 + seed, y * .26) + .28 * noise(x * 2.8, y * .36 + 16);
+      return fractal(x + .23 * bend, y + .98 * bend + seed) + .14 * noise(x * 3.21, y * 2.78);
+    };
+    let started = performance.now();
+    for (let j = 0; j < height; j++) {
+      if (entryHold || (j % 8 === 0 && performance.now() - started > 5)) {
+        await releaseThread();
+        if (canvas.dataset.bank !== key) return;
+        started = performance.now();
+      }
+      const v = j / height;
+      const y = v * (layer ? 9.8 : 6.9) * Math.max(1, 1.2 / ratio);
+      const envelope = Math.min(1, (1 - v) * 8) * (layer ? .68 + .32 * Math.cos((v - .32) * 9) : .93);
+      for (let i = 0; i < width; i++) {
+        const u = i / width, x = u * span;
+        const wrap = clamp((u - .82) / .18, 0, 1);
+        const raw = value(x, y);
+        const n = wrap ? mix(raw, value(x - span, y), wrap * wrap * (3 - 2 * wrap)) : raw;
+        const cover = clamp((n + (layer ? .012 : .11)) * 2.35, 0, 1);
+        const sun = clamp(1.12 - cover * 1.06 + n * .13, 0, 1);
+        const p = 4 * (j * width + i);
+        data[p] = 52 + 159 * sun + v * 36;
+        data[p + 1] = 54 + 142 * sun + v * 13;
+        data[p + 2] = 90 + 145 * sun + v * 15;
+        data[p + 3] = (layer ? 104 : 83) * envelope * cover;
+      }
+    }
+    canvas.width = 2 * width;
+    canvas.height = height;
+    ctx.putImageData(field, 0, 0);
+    ctx.putImageData(field, width, 0);
+    canvas.classList.add('ready');
+  }
+  function pine(c, x, y, height, color, random) {
+    const width = height * random(.105, .22);
+    const tilt = random(-.055, .055) * height;
+    c.fillStyle = color;
+    c.beginPath();
+    c.moveTo(x + tilt, y - height);
+    for (let side = 1; side >= -1; side -= 2) {
+      for (let j = 1; j < 9; j++) {
+        const f = side === 1 ? j / 9 : 1 - j / 9;
+        const w = width * side * (f * .85 + .15);
+        const bx = x + tilt * (1 - f), by = y - height * (1 - f);
+        c.lineTo(bx + w * random(.29, .54), by - side * height * .09);
+        c.lineTo(bx + w * random(.8, 1.21), by + height * random(.03, .1));
+      }
+      if (side === 1) c.lineTo(x, y + height * .07);
+    }
+    c.fill();
+  }
+  function ridge(c, w, ground, top, color, growth, random, step = 1.4) {
+    const ridgeLine = [];
+    for (let x = -step; x <= w + step; x += step) ridgeLine.push(x, top(x / w) + random(-.6, .6));
+    c.fillStyle = color;
+    c.beginPath();
+    c.moveTo(-1, ground + 1);
+    for (let i = 0; i < ridgeLine.length; i += 2) c.lineTo(ridgeLine[i], ridgeLine[i + 1]);
+    c.lineTo(w + step, ground + 1);
+    c.fill();
+    if (!growth) return;
+    for (let i = 0; i < ridgeLine.length; i += 2) {
+      const x = ridgeLine[i], y = ridgeLine[i + 1];
+      const h = growth * (.3 + .75 * Math.abs(noise(x * .036, 86))) * random(.42, 1.4);
+      pine(c, x, y + h * .15, h, color, random);
+    }
+  }
+  function torii(c, x, y, size, ink, detailed = false) {
+    c.save();
+    c.translate(x, y);
+    c.scale(size / 120, size / 120);
+    c.fillStyle = ink;
+    for (const sign of [-1, 1]) {
+      c.save();
+      c.scale(sign, 1);
+      shape(c, [32, -90, 40, -90, 44, 2, 36, 2], ink);
+      shape(c, [35, -10, 44, -10, 45, 0, 34, 0], ink);
+      c.fillRect(31, -89, 11, 4);
+      c.fillRect(35, -14, 10, 2);
+      shape(c, [32.3, -83, 33.5, -83, 36.9, -12, 36.1, -12], '#a6a2ac50');
+      if (detailed) {
+        shape(c, [32.5, -84, 36.2, -14], '#f2bacc94', .47);
+        shape(c, [40, -85, 43.3, -14], '#7d6e946e', .7);
+        for (const height of [-85, -65, -14, -9]) {
+          const mid = 40 + height * .046;
+          c.fillStyle = '#141020';
+          c.fillRect(mid - 5.5, height, 11, 1.55);
+          shape(c, [mid - 5.5, height, mid + 5.5, height], '#b38a87', .36);
+        }
+      }
+      c.restore();
+    }
+    fillPath(c, 'M-71-101Q-42-95 0-95T71-101L66-94Q45-89 0-89T-66-94Z', ink);
+    fillPath(c, 'M-64-95Q-44-91 0-91T64-95L60-88Q36-85 0-85T-60-88Z', ink);
+    c.fillStyle = ink;
+    c.fillRect(-53, -71, 106, 4.8);
+    c.fillRect(-5.8, -88, 11.6, 18);
+    c.fillStyle = '#6f6770';
+    c.fillRect(-3.6, -84, 7.2, 11.6);
+    c.fillStyle = ink;
+    c.fillRect(-2.8, -83, 5.6, 10);
+    c.beginPath();
+    c.moveTo(-36, -65);
+    c.quadraticCurveTo(0, -54, 36, -65);
+    c.strokeStyle = ink;
+    c.lineWidth = 1.4;
+    c.stroke();
+    for (let i = -2; i <= 2; i++) {
+      const dx = i * 13, dy = -60 - i * i * .68;
+      shape(c, [dx, dy, dx - 1.7, dy + 3, dx, dy + 4, dx - 2.8, dy + 8], ink, 1.5);
+    }
+    if (detailed) {
+      fillPath(c, 'M-71-101Q-42-95 0-95T71-101L70-100Q42-94.2 0-94.2T-70-100Z', '#ead8ecbe');
+      fillPath(c, 'M-62-91Q-44-86 0-86T62-91L60-90Q43-85.5 0-85.5T-60-90Z', '#95516a');
+      shape(c, [-53, -71, 53, -71], '#cc98ad99', .55);
+      shape(c, [-51, -67, 51, -67], '#7c4a666e', .42);
+      c.fillStyle = '#c2957f';
+      c.fillRect(-3.55, -84, 7.1, 11.6);
+      c.fillStyle = '#211427';
+      c.fillRect(-3, -83.4, 6, 10.4);
+      c.translate(0, -78.1);
+      for (let i = 0; i < 5; i++) {
+        fillPath(c, 'M0 0Q-1.4-1.1-.4-2.1L0-1.8 .4-2.1Q1.4-1.1 0 0Z', '#ffd8bd');
+        c.rotate(tau / 5);
+      }
+    }
+    c.restore();
+  }
+  const toriiLayer = $('#torii'), toriiInk = $('#torii-ink');
+  const dustSeed = seededRandom(7228);
+  const lights = Array.from({ length: 64 }, () => ({
+    x: dustSeed(-1, 1) * dustSeed(30, 99), phase: dustSeed(0, tau),
+    speed: dustSeed(.032, .095), size: dustSeed(.27, .85)
+  }));
+  let reflectionContext, departureTime = -1;
+  function placeTorii(w, h, size) {
+    const approach = Math.min(h * .244, w * .38);
+    const close = Math.min(h * .322, w * .565);
+    toriiLayer.style.width = `${size * 224 / 120 / w * 100}%`;
+    toriiLayer.style.height = `${size * 224 / 120 / h * 100}%`;
+    toriiLayer.style.setProperty('--approach', approach / size);
+    toriiLayer.style.setProperty('--near', close / size);
+    const scale = clamp(close * innerWidth / w * devicePixelRatio / 88, 2, 5);
+    const c = paper(toriiInk, 224, 112, scale);
+    torii(c, 112, 112, 120, '#0b0916', true);
+    reflectionContext = paper($('#torii-water'), 224, 224, Math.min(scale, 2));
+    drawReflection(sceneTime);
+  }
+  function drawReflection(t) {
+    const c = reflectionContext;
+    if (!c) return;
+    const fade = entered ? clamp(1 - (t - departureTime) / 1.68, 0, 1) : 1;
+    const charge = entryHold && !reduce.matches ? clamp((performance.now() - entryHold.start) / gateDuration, 0, 1) : 0;
+    c.clearRect(0, 0, 224, 224);
+    c.save();
+    c.translate(112, 112);
+    const scale = toriiInk.height / 112;
+    for (let d = 0; d < 109; d++) {
+      const v = d / 109, k = .5 + v * 2.7;
+      const swell = Math.sin(1.24 * d - t * 2.2) + Math.sin(.4 * d + t * 1.4);
+      const breakUp = noise(d * .51, t * .89);
+      const dx = k * (swell + 3.8 * breakUp), y = d + k * (swell * .8 + 3.9 * breakUp);
+      c.globalAlpha = clamp((.87 + .47 * breakUp) * (1 - v * .87), 0, 1);
+      c.drawImage(toriiInk, 0, (110 - y) * scale, toriiInk.width, 2 * scale, dx - 112, d, 224, 1.38);
+    }
+    c.globalAlpha = 1;
+    for (const side of [-1, 1]) {
+      const x = 40 * side;
+      glow(c, x, 0, 22, 2.3, '#080617', .94);
+      for (let j = 0; j < 4; j++) {
+        const u = (t * .35 + j * .25) % 1;
+        c.beginPath();
+        c.ellipse(x, .48, 5 + u * 35, .43 + u * 6.7, 0, 0, tau);
+        c.strokeStyle = j % 2 ? '#ffd6ed' : '#c6c1ff';
+        c.lineWidth = .32 + u * .3;
+        c.globalAlpha = (.29 + charge * .45) * Math.sin(Math.PI * u);
+        c.stroke();
+      }
+      c.globalAlpha = 1;
+    }
+    if (fade > 0) {
+      for (const light of lights) {
+        const p = (t * light.speed + light.phase) % 1;
+        const y = -p * 81, x = (light.x + 5.4 * Math.sin(t * .88 + light.phase + p * 3)) * (1 - charge * .58);
+        const pulse = Math.sin(p * Math.PI) * (.56 + .42 * Math.cos(t * 2.28 + light.phase));
+        c.globalAlpha = clamp(pulse * fade * (1 + charge), 0, 1);
+        const r = light.size * (1 + charge * .6);
+        glow(c, x, y, r * 6.4, r * 6.4, '#ffb3cc', .88);
+        disc(c, x, y, r, '#fff2d0');
+      }
+    }
+    c.restore();
+  }
+  function lake(c, w, h, horizon, cx, gateSize, random) {
+    const depth = h - horizon;
+    const source = el('canvas');
+    const s = paper(source, w, horizon, c.canvas.width / w);
+    s.drawImage(c.canvas, 0, 0, w, h);
+    c.fillStyle = ramp(c, 0, horizon, 0, h, ['#36373e', '#1e1e26', '#0a0a10']);
+    c.fillRect(0, horizon, w, depth + 1);
+    function reflect(image, startY, fromY, height, strength) {
+      const step = .82;
+      c.save();
+      for (let d = 0; d < height; d += step) {
+        const k = d / height;
+        const offset = random(-1, 1) * (1 + 12 * k) + Math.sin(d * .24) * (1 + 3 * k);
+        const sourceY = (fromY - d + random(-1, 1) * (k * 5 + 1.1)) * image.width / w;
+        c.globalAlpha = strength * random(.54, 1) * (1 - k * .56);
+        c.drawImage(image, 0, sourceY, image.width, 1.4, offset, startY + d, w, step + .67);
+      }
+      c.restore();
+    }
+    reflect(source, horizon, horizon, depth, .8);
+    glow(c, cx, horizon, w * .23, depth * 1.15, '#c0c0c8', .23);
+    glow(c, cx, horizon + depth * .42, w * .044, depth * .95, '#f5f6ff', .25);
+    c.save();
+    for (let i = 0; i < w * 6; i++) {
+      const u = random(), v = random();
+      const x = w * u, y = horizon + depth * v;
+      c.globalAlpha = random(.05, .41) * (1 - v * .4);
+      c.fillStyle = random() < .75 ? '#05060c' : '#8d8d9b';
+      c.fillRect(x, y, random(2, 25) * (.28 + v), random(.22, .79));
+    }
+    for (let i = 0; i < 1460; i++) {
+      const d = random();
+      const delta = random(-1, 1) * random() * w * (.068 + d * .095);
+      const x = cx + delta, y = horizon + depth * d;
+      const exposure = 1 - Math.min(1, Math.abs(delta) / (w * (.03 + d * .11)));
+      c.globalAlpha = random(.085, .92) * exposure ** 2 * (1 - d * .54);
+      c.fillStyle = '#fffdfd';
+      c.fillRect(x, y, random(1, 14) * (.25 + d), random(.26, 1.3));
+    }
+    c.restore();
+    const base = horizon + depth * .39;
+    const shrine = el('canvas');
+    const t = paper(shrine, w, gateSize * 1.07, c.canvas.width / w);
+    torii(t, cx, gateSize, gateSize, '#09090e');
+    reflect(shrine, base, gateSize, Math.min(gateSize * .98, h - base), .84);
+    c.drawImage(shrine, 0, base - gateSize, w, gateSize * 1.07);
+    for (const side of [-1, 1]) {
+      const x = cx + side * gateSize / 3;
+      glow(c, x, base, gateSize * .32, 2, '#0b0b11', .8);
+      for (let i = 0; i < 13; i++) {
+        c.fillStyle = random() < .68 ? '#16161ed9' : '#c9c9d859';
+        c.fillRect(x + random(-12, 8), base + random(-1, 5), random(2, 23), random(.4, 1));
+      }
+    }
+  }
+  function waterShader(canvas) {
+    const gl = canvas.getContext('webgl', {
+      alpha: false, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: true, powerPreference: 'low-power'
+    });
+    if (!gl) return null;
+    const program = gl.createProgram();
+    const shader = (type, source) => {
+      const entry = gl.createShader(type);
+      gl.shaderSource(entry, source);
+      gl.compileShader(entry);
+      if (!gl.getShaderParameter(entry, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(entry));
+      gl.attachShader(program, entry);
+      gl.deleteShader(entry);
+    };
+    shader(gl.VERTEX_SHADER, `
+      attribute vec2 position;
+      varying vec2 uv;
+      void main() {
+        uv = .5 + position * vec2(.5, -.5);
+        gl_Position = vec4(position, 0., 1.);
+      }`);
+    shader(gl.FRAGMENT_SHADER, `
+      precision highp float;
+      varying vec2 uv;
+      uniform sampler2D mirror;
+      uniform sampler2D wind;
+      uniform float time;
+      uniform float aspect;
+      uniform float pillar;
+      uniform vec3 tint;
+      vec2 current(vec2 p) {
+        vec2 f = fract(p);
+        return texture2D(wind, (floor(p) + .5 + f * f * (3. - 2. * f)) / 256.).rg - .5;
+      }
+      void main() {
+        float y = uv.y;
+        float x = (uv.x - .502) * aspect;
+        vec2 p = vec2(x / (1. + .52 * y), .75 * log(1. + 3.1 * y));
+        vec2 swell = current(p * vec2(4.6, 12.) + time * vec2(-.19, -.42));
+        vec2 chop = current(p * vec2(15., 47.) + swell * 1.3 + time * vec2(.35, -.83));
+        vec2 ripple = current(p * vec2(33., 112.) + chop * 1.14 + time * vec2(-.53, -1.15));
+        vec2 small = current(p * vec2(71., 206.) + ripple * .86 + time * vec2(-.88, 1.37));
+        vec2 slope = .69 * swell + .55 * chop + .39 * ripple + .22 * small;
+        float dist = length(vec2(abs(x) - pillar, (y - .39) * 3.8));
+        float rings = sin(dist * 128. - time * 3.4 + chop.x * 1.7) * exp(-dist * 14.);
+        slope.y += rings * .38;
+        vec2 delta = vec2(.059 * slope.x / aspect, .115 * slope.y) * (.15 + .92 * y);
+        delta *= smoothstep(0., .025, y);
+        vec3 image = texture2D(mirror, uv + delta).rgb;
+        vec3 lake = image * (1. - y * .45) + vec3(.022, .022, .05);
+        lake += vec3(.11, .106, .15) * (slope.y + .15 * ripple.x) * (.32 + y * .83);
+        float shimmer = slope.y + .34 * small.x + .23 * ripple.y;
+        float ray = (x + (.095 + .56 * y) * slope.x) / (.024 + .13 * y);
+        float glints = exp(-ray * ray) * (.036 + 1.46 * smoothstep(.108, .43, shimmer));
+        float path = exp(-abs(x) / (.058 + .16 * y)) * (.24 + .47 * shimmer);
+        float specks = smoothstep(.51, .72, shimmer) * (.09 + .31 * exp(-abs(x) * 1.7));
+        vec3 moonlight = mix(vec3(1., .958, .884), tint, .37);
+        lake += moonlight * ((glints + path) * (1. - .32 * y) + specks + rings * .16);
+        gl_FragColor = vec4(lake, 1.);
+      }`);
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+    gl.useProgram(program);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const position = gl.getAttribLocation(program, 'position');
+    gl.enableVertexAttribArray(position);
+    gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+    const uniform = name => gl.getUniformLocation(program, name);
+    const clockUniform = uniform('time'), tintUniform = uniform('tint');
+    function sampler(name, slot, wrap) {
+      gl.activeTexture(gl.TEXTURE0 + slot);
+      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.uniform1i(uniform(name), slot);
+    }
+    sampler('wind', 1, gl.REPEAT);
+    const seed = seededRandom(9927);
+    const field = new Uint8Array(256 * 256 * 4);
+    for (let i = 0; i < field.length; i++) field[i] = seed(0, 256);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, field);
+    sampler('mirror', 0, gl.CLAMP_TO_EDGE);
+    return {
+      load(map, pillar) {
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.uniform1f(uniform('aspect'), map.width / map.height);
+        gl.uniform1f(uniform('pillar'), pillar);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, map);
+      },
+      draw(time, rgb) {
+        gl.uniform1f(clockUniform, time);
+        gl.uniform3f(tintUniform, rgb[0] / 255, rgb[1] / 255, rgb[2] / 255);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
+    };
+  }
+  function canvasWaves(canvas) {
+    const c = canvas.getContext('2d', { alpha: false });
+    const random = seededRandom(7356);
+    const flecks = Array.from({ length: 1350 }, () => {
+      const y = random();
+      return { x: random(-1, 1) * random() * (.105 + y * .34), y, phase: random(0, tau), speed: random(1.1, 3.2), width: random(.009, .068) };
+    });
+    let mirror;
+    return {
+      load(map) { mirror = map; },
+      draw(time, rgb) {
+        const w = canvas.width, h = canvas.height;
+        const rows = Math.min(325, h);
+        c.drawImage(mirror, 0, 0, w, h);
+        for (let i = 0; i < rows; i++) {
+          const d = i / rows, z = Math.log1p(d * 3) * 151;
+          const swell = Math.sin(z * .23 - time * .83) + .52 * Math.sin(z * 1.13 - time * 1.26);
+          const ripple = Math.sin(z * 2.31 - time * 1.78 + swell) + .61 * Math.sin(z * 3.15 + time * 1.94);
+          const dx = h * (.005 + .011 * d) * (swell + ripple);
+          const sy = clamp((d + h / rows * (.0023 + d * .008) * (swell + .9 * ripple)) * mirror.height, 0, mirror.height - 1);
+          c.drawImage(mirror, 0, sy, mirror.width, 1, dx, d * h, w, h / rows + .82);
+        }
+        c.fillStyle = `rgb(${rgb.map(v => Math.round(v * .39 + 153)).join(',')})`;
+        for (const f of flecks) {
+          const phase = f.phase + time * f.speed;
+          const k = .5 + .5 * Math.cos(phase);
+          const x = w * .502 + h * (f.x + .017 * Math.sin(phase * .58));
+          const y = h * (f.y + .008 * Math.sin(phase));
+          c.globalAlpha = k * k * .93 * Math.exp(-Math.abs(f.x) / (.053 + .13 * f.y));
+          c.fillRect(x, y, h * f.width * (.27 + f.y) * k, .7 + 1.12 * f.y);
+        }
+        c.globalAlpha = 1;
+      }
+    };
+  }
+  function lakeWorker() {
+    let canvas, program;
+    self.onmessage = ({ data }) => {
+      try {
+        if (data.canvas) {
+          canvas = data.canvas;
+          canvas.addEventListener('webglcontextlost', () => self.postMessage('fallback'));
+          program = waterShader(canvas);
+          if (!program) self.postMessage('fallback');
+          return;
+        }
+        if (data.map) {
+          canvas.width = data.map.width;
+          canvas.height = data.map.height;
+          program.load(data.map, data.pillar);
+          data.map.close();
+        }
+        program.draw(data.time, data.tone);
+        self.postMessage('drawn');
+      } catch { self.postMessage('fallback'); }
+    };
+  }
+  function lakeRenderer() {
+    const preview = $('#water');
+    const local = canvasWaves(preview);
+    const target = preview.cloneNode();
+    let worker, shader, active = false, busy = false, pending, latest, offset;
+    function fallback() {
+      worker?.terminate();
+      worker = shader = pending = null;
+      active = busy = false;
+      if (latest) local.draw(sceneTime, currentTone);
+      if (target.isConnected) target.replaceWith(preview);
+    }
+    function show() {
+      if (!active) preview.replaceWith(target);
+      active = true;
+      busy = false;
+      if (pending) {
+        const frame = pending;
+        pending = null;
+        draw(frame.time, frame.tone);
+      }
+    }
+    function prepare() {
+      if (backgroundImage || !latest) return;
+      if (standardPage && window.Worker && window.createImageBitmap && target.transferControlToOffscreen) {
+        const source = [seededRandom, waterShader, lakeWorker].map(fn => fn.toString()).join('\n') + '\nlakeWorker();';
+        const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
+        try {
+          worker = new Worker(url);
+          const canvas = target.transferControlToOffscreen();
+          worker.onmessage = ({ data }) => data === 'drawn' ? show() : fallback();
+          worker.onerror = fallback;
+          worker.postMessage({ canvas }, [canvas]);
+        } catch { fallback(); }
+        finally { URL.revokeObjectURL(url); }
+      } else {
+        try { shader = waterShader(target); } catch { shader = null; }
+        target.addEventListener('webglcontextlost', fallback, { once: true });
+      }
+      upload(latest, offset);
+    }
+    function upload(map, pillar) {
+      if (worker) {
+        createImageBitmap(map).then(image => {
+          if (!worker || latest !== map) { image.close(); return; }
+          busy = true;
+          worker.postMessage({ map: image, pillar, time: sceneTime, tone: currentTone }, [image]);
+        }).catch(fallback);
+      } else if (shader) {
+        target.width = map.width;
+        target.height = map.height;
+        shader.load(map, pillar);
+        shader.draw(sceneTime, currentTone);
+        show();
+      }
+    }
+    function load(map, pillar) {
+      latest = map;
+      offset = pillar;
+      preview.width = map.width;
+      preview.height = map.height;
+      local.load(map);
+      if (!active) local.draw(sceneTime, currentTone);
+      upload(map, pillar);
+    }
+    function draw(time, tone) {
+      if (!active) local.draw(time, tone);
+      if (shader) shader.draw(time, tone);
+      else if (worker && (busy || active)) {
+        if (busy) { pending = { time, tone }; return; }
+        busy = true;
+        worker.postMessage({ time, tone });
+      }
+    }
+    requestAnimationFrame(() => requestAnimationFrame(prepare));
+    return { load, draw };
+  }
+  let surface;
+  function movingLake(c, w, h, horizon, cx, gateSize) {
+    const depth = h - horizon;
+    const reflection = el('canvas');
+    const scale = Math.min(c.canvas.width / w, 2100 / w, 590 / depth);
+    const r = paper(reflection, w, depth, scale);
+    r.save();
+    r.translate(0, horizon);
+    r.scale(1, -1);
+    r.drawImage(skyCanvas, 0, 0, w, h * .62);
+    r.drawImage(moonCanvas, moonBox.x, moonBox.y, moonBox.size, moonBox.size);
+    r.drawImage(c.canvas, 0, 0, w, h);
+    r.restore();
+    r.fillStyle = ramp(r, 0, 0, 0, depth, ['#51456957', '#33335339', '#1518338f']);
+    r.fillRect(0, 0, w, depth);
+    glow(r, cx, 0, w * .24, depth * .78, '#ffbadb', .18);
+    placeTorii(w, h, gateSize);
+    const postOffset = gateSize * .33 / depth;
+    if (!surface) surface = lakeRenderer();
+    surface.load(reflection, postOffset);
+  }
+  const moonCanvas = $('#moonlight');
+  let moonBox;
+  function placeMoon(w, h, cx, cy, radius, scale) {
+    const size = radius * 15.2;
+    const center = size / 2;
+    moonBox = { x: cx - center, y: cy - center, size };
+    const c = paper(moonCanvas, size, size, scale);
+    glow(c, center, center, radius * 5, radius * 4.8, '#ffd3eb', .18);
+    lunarDisc(c, center, center, radius, '#fff9ed');
+    const style = moonCanvas.style;
+    style.width = `${size / w * 100}%`;
+    style.height = `${size / h * 100}%`;
+    style.top = `${cy / h * 100}%`;
+    style.setProperty('--moon-offset', `${(h * .157 - cy) / size * 100}%`);
+    style.setProperty('--rise', `${(h * .215 - cy) / size * 100}%`);
+  }
+  function nightScene(c, w, h, random, live = false, tile) {
+    const compact = live && innerWidth < 760;
+    const cx = w * .502, cy = h * (compact ? .073 : .174);
+    const horizon = h * .688;
+    const sky = live ? paper(skyCanvas, w, h * .62, c.canvas.width / w) : c;
+    const colors = live ? ['#101126', '#212442', '#484367', '#a48099', '#f7c3b4'] : ['#0a0a10', '#111219', '#202129', '#46464f', '#81828b'];
+    sky.fillStyle = ramp(sky, 0, 0, 0, horizon, colors);
+    sky.fillRect(0, 0, w, h);
+    glow(sky, cx, h * .54, w * .37, h * .61, live ? '#ffccc2' : '#d5d6de', live ? .32 : .18);
+    starField(sky, w, h * .58, random, Math.floor(w * h / 810), 1.47, '#f5f6ff');
+    const radius = compact ? Math.min(h * .032, w * .052) : clamp(h * .044, 26, w * .056);
+    if (live) placeMoon(w, h, cx, cy, radius, c.canvas.width / w);
+    else {
+      lunarDisc(sky, cx, cy, radius);
+      if (tile) tile.mist = clouds(w, h * .46, .502, cy / (h * .46), [196, 199, 222], true);
+      else c.drawImage(clouds(w, h * .62, .502, cy / (h * .62), [183, 184, 197]), 0, 0, w, h * .62);
+    }
+    const heights = [.291, .372, .446, .508, .568, .631];
+    const palettes = live
+      ? [['#393856', '#c38ba3'], ['#2c2c49', '#916c88'], ['#202339', '#614f71'], ['#16192e', '#483b56'], ['#121225', '#30283f'], ['#0b0c1b', '#1a192e']]
+      : [['#2f3039', '#81828a'], ['#24252e','#60616c'], ['#1b1c24','#44454f'], ['#12121a','#30313a'], ['#0d0e14','#22232b'], ['#08090f','#12121a']];
+    heights.forEach((outer, j) => {
+      const colors = palettes[j];
+      const base = j < 3 ? .54 + j * .038 : .618 + (j - 3) * .034;
+      const line = u => {
+        const center = .50 + (j % 2 ? -.025 : .018);
+        const d = Math.abs(u - center) * 2;
+        const t = Math.pow(Math.min(1, d * 1.29), .83);
+        const n = fractal(u * (5.8 + j * 1.35), 2.5 + j * 14.18);
+        const texture = fractal(u * 51.1, 29.8 + j * 3.8);
+        const shift = (n * (.19 - j * .022) + texture * .021) * (.33 + t * .82);
+        return Math.min(horizon, h * (mix(base, outer, t) + shift));
+      };
+      const level = j === 5 ? horizon * .999 : horizon;
+      const gradient = ramp(c, 0, h * (outer + .02), 0, level, colors);
+      ridge(c, w, level, line, gradient, [0, 0, 6, 14, 24, 12][j], random, j < 3 ? 1.05 : 2.5);
+      if (j < 5) {
+        const mist = ramp(c, 0, level - h * .17, 0, level, live ? ['#ffd3dc00', '#ffcede14', '#ffd3de50'] : ['#cdd0dc00', '#d0d1dc0a', '#d2d3de45']);
+        c.fillStyle = mist;
+        c.fillRect(0, level - h * .17, w, h * .17);
+        for (let k = 0; k < 19; k++) {
+          const x = random(0, w);
+          glow(c, x, mix(line(x / w), horizon, random(.32, .87)), random(w * .048, w * .24), random(4, 31), '#c8cad6', random(.012, .065));
+        }
+      }
+    });
+    for (let k = 0; k < 42; k++) {
+      const x = w * random(.02, .98);
+      if (Math.abs(x - cx) < w * .105) continue;
+      const y = horizon - random(2, 15);
+      glow(c, x, y, 18, 8, live ? '#ffa97e' : '#ece0e5', live ? .36 : .18);
+      for (let j = 0; j < 6; j++) {
+        const dx = x + random(-14, 17), dy = y + random(-2, 2);
+        c.fillStyle = live ? (random() < .62 ? '#ffe7ba' : '#ffb998b5') : (random() < .62 ? '#e6dce7cb' : '#b9b9c594');
+        c.fillRect(dx, dy, random(.6, 2.35), random(.5, 1.65));
+      }
+    }
+    const gateSize = Math.min(w * .119, h * .138);
+    if (live) {
+      glow(c, cx, horizon - h * .012, w * .22, h * .085, '#ffcdce', .16);
+      c.fillStyle = '#222035';
+      c.fillRect(0, horizon - 1, w, 2);
+      movingLake(c, w, h, horizon, cx, gateSize);
+    } else lake(c, w, h, horizon, cx, gateSize, random);
+    for (const side of [-1, 1]) {
+      c.save();
+      if (side === -1) { c.translate(w, 0); c.scale(-1, 1); }
+      const bank = u => h * (.754 + Math.pow(u, .9) * .71) + 33 * fractal(u * 24, 3.6);
+      ridge(c, w * .37, h, u => bank(u * .37), '#06060b', 0, random, 3);
+      for (let n = 0; n < 60; n++) {
+        const u = random(0, .185), treeHeight = h * random(.065, .235) * (1 - u * 4.9);
+        pine(c, w * u, bank(u) + treeHeight * .08, treeHeight, '#07070d', random);
+      }
+      for (let n = 0; n < 190; n++) {
+        const x = random(0, w * .38), y = bank(x / w) + random(0, 37), height = random(7, 73);
+        shape(c, [x, y, x + random(-12, 16), y - height, x + 2.5, y + 5], '#06060b');
+      }
+      c.restore();
+    }
+  }
+
+  const flowerPetalPath = new Path2D('M0 1Q-17-10-15-24Q-14-34-5-35Q-3-35 0-30Q2-36 5-35Q15-35 15-23Q15-9 0 1Z');
+  function flowerSprites(theme) {
+    const random = seededRandom(1509);
+    const flowers = [];
+    for (let i = 0; i < 21; i++) {
+      const sprig = el('canvas');
+      const c = paper(sprig, 80, 80);
+      c.translate(40, 40);
+      const sideView = i % 3 === 0;
+      const shade = i % 7;
+      const dark = theme ? '#562c44' : '#24242c';
+      const mid = theme ? ['#5d374e', '#7e4660', '#a05e77', '#cf819d', '#e398b1', '#ffc0ce', '#ffd9df'] : ['#35353e', '#53535e', '#757580', '#9898a3', '#bcbcc5', '#e1e1e7', '#f5f5f7'];
+      const light = theme ? ['#9d5b77', '#b5718c', '#d992a9', '#f3afc3', '#ffd0d7', '#ffe0e6', '#ffeded'] : ['#676771', '#8b8b95', '#b4b4bb', '#cecdd7', '#e0e0ea', '#f5f5fb', '#ffffff'];
+      const angle = random(0, tau);
+      const count = sideView ? 4 : 5;
+      c.scale(1, random(.73, 1));
+      for (let j = 0; j < count; j++) {
+        c.save();
+        c.rotate(sideView ? (-.96 + j * .64) : angle + j * tau / count + random(-.1, .1));
+        c.scale(random(.85, 1.11), random(.8, 1));
+        c.fillStyle = ramp(c, 0, 0, 3, -35, [dark, mid[shade], light[shade]]);
+        c.fill(flowerPetalPath);
+        c.strokeStyle = '#ffffff68';
+        c.lineWidth = .85;
+        c.stroke(flowerPetalPath);
+        for (let k = -1; k <= 1; k++) shape(c, [0, 0, 3 * k, -13, 9 * k, -26], '#2c19233d', .9);
+        c.restore();
+      }
+      for (let j = 0; j < 13; j++) {
+        const a = sideView ? random(-2.85, -.4) : random(0, tau);
+        const radius = random(5, 13), x = radius * Math.cos(a), y = radius * Math.sin(a);
+        shape(c, [0, 0, x, y], '#341f2a', 1);
+        disc(c, x, y, random(.9, 1.9), light[shade]);
+      }
+      flowers.push(sprig);
+    }
+    return flowers;
+  }
+  const blossomCache = new Map();
+  function sakuraBranch(c, points, thickness, size, density, random, pink = false) {
+    if (!blossomCache.has(pink)) blossomCache.set(pink, flowerSprites(pink));
+    const flowers = blossomCache.get(pink);
+    const bark = pink ? '#23141f' : '#0d0d0d';
+    const leaf = pink ? '#613349' : '#404040';
+    const lit = pink ? '#e5a6b9' : '#dedeea';
+    const clusters = [];
+    const wood = (x0, y0, x1, y1, width, bend, endWidth) => {
+      const dx = x1 - x0, dy = y1 - y0;
+      const length = Math.hypot(dx, dy) || 1;
+      const nx = -dy / length, ny = dx / length;
+      const sides = [[], []];
+      const steps = clamp(Math.ceil(length / 8), 3, 22);
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps;
+        const radius = mix(width, endWidth, u) * random(.86, 1.1) * .5;
+        const shift = (i === steps || !i) ? 0 : Math.sin(u * Math.PI) * bend + random(-1, 1) * Math.min(radius * .37, 2.65);
+        const x = x0 + dx * u, y = y0 + dy * u;
+        sides[0].push(x + nx * (shift - radius), y + ny * (shift - radius));
+        sides[1].unshift(x + nx * (shift + radius), y + ny * (shift + radius));
+      }
+      shape(c, sides[0].concat(sides[1]), bark);
+      if (width > 3) {
+        c.save();
+        c.globalAlpha *= .32;
+        shape(c, sides[0], leaf, Math.min(width / 4, 3.5));
+        if (width > 11) shape(c, sides[1], lit, .9);
+        c.restore();
+      }
+    };
+    const twig = (x, y, angle, length, width, depth) => {
+      const tx = x + Math.cos(angle) * length, ty = y + Math.sin(angle) * length;
+      wood(x, y, tx, ty, width, length * random(-.14, .14), width * .26);
+      if (depth > 0) {
+        const sides = random() < .65 ? 3 : 2;
+        for (let k = 0; k < sides; k++) {
+          const at = k ? random(.43, .93) : .98;
+          const direction = k ? (k % 2 === 0 ? 1 : -1) * random(.43, 1.19) : random(-.5, .54);
+          twig(mix(x, tx, at), mix(y, ty, at), angle + direction, length * random(.44, .77), Math.max(.8, width * .46), depth - 1);
+        }
+      }
+      if (depth <= 1 && random() < .92) clusters.push([tx, ty, random(.51, 1.23), random()]);
+      if (depth === 0 && random() < .58) clusters.push([mix(x, tx, .48), mix(y, ty, .48), random(.38, .82), random()]);
+    };
+    const segments = points.length / 2 - 1;
+    for (let k = 0; k < segments; k++) {
+      const x = points[2 * k], y = points[2 * k + 1], tx = points[2 * k + 2], ty = points[2 * k + 3];
+      const thick = thickness * (1 - k / segments) ** 1.45;
+      const thin = Math.max(.65, thickness * (1 - (k + 1) / segments) ** 1.45);
+      wood(x, y, tx, ty, thick, random(-.17, .17) * Math.hypot(tx - x, ty - y), thin);
+      disc(c, x, y, thick * .5, bark);
+      const angle = Math.atan2(ty - y, tx - x);
+      const count = Math.ceil(Math.hypot(tx - x, ty - y) / (size * 2.73)) + 1;
+      for (let j = 0; j < count; j++) {
+        const at = (j + random(.09, .97)) / count;
+        const sign = j % 2 === 1 ? -1 : 1;
+        const len = size * random(1.6, 4.5) * (1 - k / segments * .36);
+        const depth = random() < .59 ? 1 : 2;
+        twig(mix(x, tx, at), mix(y, ty, at), angle + sign * random(.5, 1.42), len, Math.max(1.1, thick * random(.08, .21)), depth);
+      }
+    }
+    clusters.sort((a, b) => a[3] - b[3]);
+    for (const [x, y, scale, light] of clusters) {
+      const radius = scale * size;
+      const quantity = Math.ceil(random(2.2, 7.2) * density);
+      for (let i = 0; i < quantity; i++) {
+        const a = random(0, tau), d = radius * random(.16, 1.23);
+        const px = x + Math.cos(a) * d, py = y + Math.sin(a) * d * .83;
+        shape(c, [x, y, px, py], leaf, .66);
+        const diameter = radius * random(.5, 1.39);
+        c.save();
+        c.translate(px, py);
+        c.rotate(a + random(-.7, .7));
+        if (random() < .19) {
+          c.scale(diameter * .21, diameter * .68);
+          fillPath(c, 'M0 0 Q-1.4-.6 0-1.5Q1.5-.6 0 0', random() < .6 ? leaf : bark);
+        } else {
+          const tone = clamp(Math.floor(light * 5.6 + random(-1.7, 2.2)), 0, 6);
+          const sprite = flowers[tone + 7 * Math.floor(random(0, 3))];
+          c.drawImage(sprite, -diameter * .5, -diameter * .5, diameter, diameter);
+        }
+        c.restore();
+      }
+    }
+  }
+  function frameBlossoms(c, w, h) {
+    const random = seededRandom(92401);
+    const m = w < h;
+    const unit = clamp(w / 90, 11, 19);
+    const branch = (coordinates, girth, size, density) => {
+      const points = coordinates.map((value, i) => value * (i % 2 ? h : w));
+      sakuraBranch(c, points, girth * unit, size * unit, density, random);
+    };
+    branch([-.05, .24, .016, .166, .057, .155, .107, .101, .191, .084, .224, .045, .298, .063, .341, .036, .383, .057], 2.35, 1.05, 1.33);
+    branch([-.012, .103, .041, .067, .087, .076, .124, .021, .186, -.018], 1.83, 1.16, 1.5);
+    c.save();
+    if (w < 1300) c.translate(-w * .046, 0);
+    branch([-.032, .106, .009, .169, .015, .222, .047, .264, .036, .316, .079, .387], 1.53, .83, 1);
+    c.restore();
+    branch([1.04, .16, .968, .115, .937, .12, .892, .068, .829, .049, .781, .067, .753, .044, .696, .095], 2.12, .92, 1.17);
+    branch([1.018, .02, .98, .113, .95, .144, .937, .184, .886, .222], 1.55, .88, .98);
+    if (!m) {
+      branch([1.03, .242, .991, .27, .982, .33, .96, .35, .937, .414], .91, .73, 1.21);
+      branch([1.028, .98, .978, .91, .966, .844, .91, .788, .892, .754], 1.45, .93, 1.22);
+      branch([-.026, .927, .013, .82, .04, .798, .053, .74, .097, .702], 1.32, .92, .92);
+    }
+  }
+  const landscape = $('#landscape');
+  const skyCanvas = $('#sky');
+  const terrain = $('#terrain');
+  const cloudLayers = $$('.clouds');
+  const branches = $('#branches');
+  let backgroundImage, sceneDimensions;
+  const nextPaint = task => requestAnimationFrame(() => setTimeout(task, 0));
+  function drawScenery() {
+    const key = [innerWidth, innerHeight, devicePixelRatio, !!backgroundImage].join(':');
+    if (key === sceneDimensions) return;
+    sceneDimensions = key;
+    const aspect = innerWidth / innerHeight;
+    const w = clamp(890 * aspect, 650, 1700), h = Math.round(w / aspect);
+    const scale = Math.min(1.95, Math.max(1, innerWidth * 1.07 * devicePixelRatio / w), Math.sqrt(4200000 / (w * h)));
+    landscape.classList.toggle('custom', Boolean(backgroundImage));
+    if (backgroundImage) {
+      const ctx = paper(terrain, w, h, scale);
+      branches.width = 0;
+      const ratio = Math.max(w / backgroundImage.width, h / backgroundImage.height);
+      const width = backgroundImage.width * ratio, height = backgroundImage.height * ratio;
+      ctx.drawImage(backgroundImage, (w - width) / 2, (h - height) / 2, width, height);
+      ctx.fillStyle = '#07070a57';
+      ctx.fillRect(0, 0, w, h);
+    } else {
+      nightScene(paper(terrain, w, h, scale), w, h, seededRandom(2271), true);
+      driftClouds();
+      nextPaint(() => {
+        if (sceneDimensions !== key) return;
+        frameBlossoms(paper(branches, w, h, scale), w, h);
+        cloudLayers.forEach((canvas, i) => cloudBank(canvas, w, h, i));
+      });
+    }
+  }
+  function driftClouds() {
+    cloudLayers.forEach((canvas, i) => {
+      const progress = (sceneTime / (i ? 91 : 162) + (i ? .24 : .76)) % 1;
+      canvas.style.transform = `translate3d(${(progress - 1) * 50}%,0,0)`;
+    });
+  }
+  function pagoda(c, x, y, size, color) {
+    c.save();
+    c.translate(x, y);
+    c.scale(size / 100, size / 100);
+    shape(c, [-1, -77, 0, -107, 1, -77], color);
+    for (let i = 0; i < 6; i++) disc(c, 0, -96 + i * 2.01, 1.25 + i * .085, color);
+    for (let i = 0; i < 5; i++) {
+      const dy = -76 + i * 15, span = 18.5 + i * 2.05;
+      c.save();
+      c.translate(0, dy);
+      c.scale(span / 24, 1);
+      c.fillStyle = color;
+      c.fillRect(-12, 1, 24, 18);
+      c.fillRect(-15.4, 7.2, 30.8, 1.4);
+      c.fillRect(-14.2, 10.4, 28.4, 2.1);
+      fillPath(c, 'M0-7Q-19 6-26 1Q-22 6-13 6.5H13Q22 6 26 1Q19 6 0-7', color);
+      c.fillStyle = '#ffafbc';
+      for (let j = -3; j < 4; j++) c.fillRect(j * 3.1 - .73, 6.7, 1.37, 2.5);
+      c.restore();
+    }
+    c.restore();
+  }
+  function drawBanner(c, w, h, random, moving = false) {
+    const glowX = w * .816;
+    c.fillStyle = ramp(c, 0, 0, 0, h, ['#332232', '#ad627e', '#543047']);
+    c.fillRect(0, 0, w, h);
+    glow(c, glowX, h * .45, w * .35, h, '#ff9bb9', .66);
+    starField(c, w, h * .75, random, 157, 1.4, '#fff0e9');
+    lunarDisc(c, glowX, h * .447, h * .291, '#ffd3dc');
+    for (let i = 0; i < 62; i++) {
+      glow(c, random(w * .45, w), random(0, h * .87), random(8, 76), random(1, 3), '#ffe6e4', random(.04, .35));
+    }
+    ['#a85372', '#72354f', '#412037'].forEach((color, i) => {
+      const line = x => h * (.52 + i * .095 + fractal(9 * x, i * 9 + 2) * .215 + Math.sin(12 * x) * .046);
+      ridge(c, w, h, line, color, i * 2.9, random);
+      glow(c, glowX, h * (.74 + i * .082), w * .42, h * .15, '#f4a3b7', .5);
+    });
+    pagoda(c, w * .843, h * .89, h * .627, '#211321');
+    ridge(c, w, h, x => h * (.91 + .15 * fractal(x * 7, 59) - .21 * Math.abs(Math.sin(9.7 * x))), '#1c131e', 12, random, 1.8);
+    for (let i = 0; i < 20; i++) {
+      pine(c, w * random(.918, 1), h * .97, random(23, 73), '#18101b', random);
+    }
+    sakuraBranch(c, [w * 1.02, h * .42, w * .964, h * .202, w * .948, h * .13, w * .871, h * .067, w * .818, -.6], 11, h * .043, .94, random, true);
+    sakuraBranch(c, [w * .43, h + 12, w * .521, h * .85, w * .6, h * .83, w * .648, h * .684], 6, h * .039, .94, random, true);
+    if (!moving) flyingPetals(c, w, h, 44, random);
+  }
+  function flyingPetals(c, w, h, count, random) {
+    for (let i = 0; i < count; i++) {
+      c.save();
+      c.translate(random(w * .47, w), random(0, h));
+      c.rotate(random(-1.5, .5));
+      c.scale(random(.46, 1.56), random(.4, 1.14));
+      fillPath(c, 'M-3 0Q-1-3 3-1Q1 2-3 0', random() < .5 ? '#ffcdd9e0' : '#e985aba8');
+      c.restore();
+    }
+  }
+  function neonCity(c, w, h, scene, random, windows) {
+    const twilight = scene === 'twilight';
+    const moonX = w * (twilight ? .35 : .648);
+    const sky = twilight ? ['#121124','#50385d','#e58f99','#ffb28f'] : ['#291933','#894461','#ec90ad','#ffcabc'];
+    c.fillStyle = ramp(c, 0, 0, 0, h * .79, sky);
+    c.fillRect(0, 0, w, h);
+    starField(c, w, h * .63, random, 262, 1.76, '#fff0ee');
+    lunarDisc(c, moonX, h * .312, Math.min(h, w) * .108, '#ffe5e6');
+    for (let j = 0; j < 29; j++) {
+      const ux = random(-.18, .91), uy = random(.06, .64);
+      const length = w * random(.1, .46);
+      const height = h * random(.003, .081);
+      const y = h * uy;
+      c.save();
+      c.globalAlpha = random(.29, .83);
+      const shadow = twilight ? '#342640' : '#783d5e';
+      c.fillStyle = ramp(c, 0, y - height * 1.3, 0, y + 3, [shadow, '#f187af', '#ffcfcc']);
+      c.beginPath();
+      c.moveTo(ux * w, y);
+      for (let i = 0; i <= 55; i++) {
+        const v = i / 55;
+        const top = Math.sin(v * Math.PI) * (1 + fractal(v * 7, j * 4.2));
+        c.lineTo(ux * w + length * v, y - height * top);
+      }
+      c.fill();
+      c.restore();
+    }
+    for (let j = 0; j < 4; j++) {
+      const color = ['#af607e','#6f3b5b','#3f233e','#191325'][j];
+      let x = -6;
+      while (x < w) {
+        const width = random(8, 28) * (1 + j * .44);
+        const y = h * (.61 + j * .079 - .12 * Math.abs(x / w - .5)) - random(-9, 20);
+        c.fillStyle = color;
+        c.fillRect(x, y, width + .5, h - y);
+        c.fillRect(x + 2, y - random(2, 8), width * .4, 10);
+        if (random() > .55) c.fillRect(x + width * .52, y - 15, 1.3, 16);
+        for (let col = 0; col < width - 6; col += 5) {
+          for (let row = 0; row < 6; row++) {
+            if (random() < .65) continue;
+            c.fillStyle = random() < .84 ? '#feacbbad' : '#ffe4c9';
+            c.fillRect(x + col + 2, y + 5 + row * 7.5, 2.3, random(1, 4.3));
+            if (windows && j === 3 && y + 5 + row * 7.5 < h) windows.push([x + col + 3, y + 6 + row * 7.5]);
+          }
+        }
+        x += width;
+      }
+    }
+    if (twilight) { c.translate(w, 0); c.scale(-1, 1); }
+    function pole(x, y, scale) {
+      c.save();
+      c.translate(x, y);
+      c.scale(scale, scale);
+      c.rotate(-.039);
+      const ink = '#120e1b';
+      c.fillStyle = ink;
+      c.fillRect(-3, -12, 6, h * 2.5);
+      for (let j = 0; j < 3; j++) {
+        const y0 = j * 21;
+        c.fillRect(-34, y0, 68, 3.6);
+        c.fillRect(-19, y0 - 8, 3.7, 9);
+        c.fillRect(26, y0 - 8, 3.7, 9);
+        shape(c, [-26, y0, 0, y0 + 18, 22, y0], ink, 1.7);
+      }
+      c.fillRect(5, 48, 15, 24);
+      c.fillRect(-12, 15, 10, 16);
+      for (let j = 0; j < 8; j++) {
+        const x0 = j % 2 === 0 ? -17 : 26;
+        const y0 = Math.round(j / 2) * 21 - 6;
+        c.beginPath();
+        c.moveTo(-w, y0 - 32 - j * 7);
+        c.quadraticCurveTo(-w / 2, y0 + 94, x0, y0);
+        c.quadraticCurveTo(w * .41, y0 + 166 - j * 6, w, y0 + 42 - j * 8);
+        c.strokeStyle = ink;
+        c.lineWidth = j % 3 === 0 ? 1.8 : .86;
+        c.stroke();
+      }
+      c.restore();
+    }
+    pole(w * .815, h * .588, .47);
+    pole(w * .235, h * .251, 1);
+    sakuraBranch(c, [w + 2, h * .31, w * .94, h * .19, w * .902, h * .13, w * .75, h * .064, w * .67, 1], 12, 9, .85, random, true);
+    c.fillStyle = ramp(c, 0, h * .6, 0, h, ['#07070d00', '#07070d82']);
+    c.fillRect(0, h * .6, w, h * .4);
+    if (!windows) flyingPetals(c, w, h, 32, random);
+  }
+  function festivalSky(c, w, h, scene, random) {
+    const lanterns = scene === 'lanterns';
+    const sky = lanterns ? ['#22192c', '#67344e', '#ea95a9'] : ['#13142e', '#48416a', '#da83a6'];
+    const horizon = h * .78;
+    c.fillStyle = ramp(c, 0, 0, 0, horizon, sky);
+    c.fillRect(0, 0, w, h);
+    glow(c, w * .7, h * .6, w * .53, h * .63, '#ffc2d4', .32);
+    starField(c, w, horizon, random, lanterns ? 190 : 510, 1.4, '#fff0f7');
+    const mountains = lanterns ? ['#964d69', '#502a46', '#28192c'] : ['#6c527b', '#3e3155', '#211c35'];
+    mountains.forEach((color, i) => {
+      const line = u => h * (.46 + i * .11 + .27 * fractal(u * 5.8, 18 + 6 * i) + .075 * Math.cos(u * 12 + i));
+      ridge(c, w, h, line, color, i * 5, random);
+      glow(c, w * .64, h * (.59 + i * .12), w * .52, h * .15, '#ffc5dd', .24);
+    });
+    if (lanterns) {
+      c.fillStyle = ramp(c, 0, horizon, 0, h, ['#63324c', '#2a182c', '#170f1d']);
+      c.fillRect(0, horizon, w, h - horizon);
+      sakuraBranch(c, [w + 5, -2, w * .92, h * .085, w * .86, h * .05, w * .8, h * .12], 8, 7.1, 1, random, true);
+    } else {
+      for (let i = 0; i < 120; i++) {
+        const u = random();
+        pine(c, u * w, h * 1.04, h * random(.14, .44) * (.33 + Math.abs(u - .6) * 2.8), '#120f20', random);
+      }
+    }
+  }
+  function illustration(canvas, scene, w, h, scale = 1.6, tile) {
+    const random = seededRandom(9691);
+    const c = paper(canvas, w, h, scale);
+    if (scene === 'banner') drawBanner(c, w, h, random, Boolean(tile));
+    else if (scene === 'lanterns' || scene === 'meteors') festivalSky(c, w, h, scene, random);
+    else if (scene === 'lake') {
+      nightScene(c, w, h, random, false, tile);
+      c.fillStyle = '#b49be32b';
+      c.fillRect(0, 0, w, h);
+      sakuraBranch(c, [-8, h * .28, w * .08, h * .137, w * .24, h * .09, w * .32, 4], 12, 7.8, 1, random, true);
+      sakuraBranch(c, [w + 7, h * .43, w * .945, h * .287, w * .92, h * .145, w * .85, h * .06, w * .79, 5], 10, 8.7, 1.1, random, true);
+    } else neonCity(c, w, h, scene, random, tile?.windows);
+    if (!tile && (scene === 'lanterns' || scene === 'meteors')) festivalLights(c, w, h, scene, 0);
+  }
+
+  const driftingPetal = new Path2D('M-4 0Q-1-4 3-1L2.5 0 4 .3Q1 3-4 0');
+  const petalBreezeData = (() => {
+    const random = seededRandom(5712);
+    return Array.from({ length: 55 }, (_, i) => {
+      const phase = random(0, tau), size = random(.38, 1.47);
+      const depth0 = random();
+      const x0 = random(.31, 1.22);
+      return { phase, size, depth0, speed: .054 + size * .047, x0, color: i % 3 ? '#ffdeebd6' : '#ff95c5d9' };
+    });
+  })();
+  function petalBreeze(c, w, h, t, count) {
+    const limit = Math.min(count, petalBreezeData.length);
+    for (let i = 0; i < limit; i++) {
+      const p = petalBreezeData[i];
+      const depth = (p.depth0 + t * p.speed) % 1;
+      const x = p.x0 * w - depth * w * .29 + 20 * Math.sin(p.phase + t * .91);
+      const y = depth * (h + 22) - 11 + 3 * Math.sin(x * .026 + t);
+      c.save();
+      c.translate(x, y);
+      c.rotate(p.phase + .69 * t + Math.sin(p.phase + 1.56 * t));
+      c.scale(p.size, p.size * (.29 + .71 * Math.abs(Math.sin(p.phase + 2 * t))));
+      c.fillStyle = p.color;
+      c.fill(driftingPetal);
+      c.restore();
+    }
+  }
+  const twinkleStars = (() => {
+    const random = seededRandom(498);
+    return Array.from({ length: 31 }, (_, i) => ({
+      u: random(.08, .97), v: random(.025, .37),
+      freq: random(1, 2.8), phase: i * 1.87, maxR: random(.75, 1.77)
+    }));
+  })();
+  function twinkle(c, w, h, t) {
+    c.strokeStyle = '#fff5ffad';
+    c.lineWidth = .72;
+    for (let i = 0; i < twinkleStars.length; i++) {
+      const s = twinkleStars[i];
+      const brightness = .5 + .5 * Math.sin(t * s.freq + s.phase);
+      const radius = brightness * brightness * s.maxR;
+      if (radius < .34) continue;
+      const x = s.u * w, y = s.v * h;
+      disc(c, x, y, radius, '#fff5ffbb');
+      if (radius < 1.08) continue;
+      glow(c, x, y, radius * 6, radius * 6, '#e4ccff', .42);
+      c.beginPath();
+      c.moveTo(x, y - radius * 3);
+      c.lineTo(x, y + radius * 3);
+      c.moveTo(x - radius * 2.3, y);
+      c.lineTo(x + radius * 2.3, y);
+      c.stroke();
+    }
+  }
+  const rippleSparkles = (() => {
+    const random = seededRandom(904);
+    return Array.from({ length: 93 }, (_, i) => {
+      const v = random();
+      return {
+        v, freq: random(1.6, 3.4), phaseOffset: i,
+        uX: .502 + (v + .48) * random(-.08, .08),
+        vY: .71 + .28 * v,
+        rx: 3 + v * 11
+      };
+    });
+  })();
+  function moonRipples(c, source, w, h, t) {
+    const scale = source.width / w;
+    const startY = h * .695, depth = Math.max(1, h - startY);
+    for (let y = startY; y < h; y += 1.25) {
+      const d = (y - startY) / depth;
+      const amp = .45 + 3.2 * d;
+      const sway = amp * (Math.sin(y * (.72 - .25 * d) + t * 2.2) + .62 * Math.sin(y * 1.48 - t * 1.85));
+      c.drawImage(source, w * .14 * scale, y * scale, w * .72 * scale, 1.35 * scale, w * .14 + sway, y, w * .72, 1.35);
+    }
+    for (let i = 0; i < rippleSparkles.length; i++) {
+      const s = rippleSparkles[i];
+      const phase = t * s.freq + s.phaseOffset;
+      const lum = (.5 + .5 * Math.sin(phase)) ** 3;
+      if (lum > .08) {
+        const x = w * s.uX + Math.sin(phase) * 6;
+        const y = h * s.vY + Math.sin(phase * .6) * 1.3;
+        glow(c, x, y, s.rx, 1.6, '#ffe8fb', lum * .8);
+      }
+    }
+  }
+  let lanternSprite;
+  function lanternImage() {
+    const sprite = el('canvas');
+    const c = paper(sprite, 8, 8, 18);
+    c.translate(4, 4);
+    glow(c, 0, 0, 3.6, 3.9, '#ff899e', .77);
+    fillPath(c, 'M-.59.82Q-1-.13-.76-.96Q0-1.24.76-.96Q1-.13.59.82Q0 1.03-.59.82Z', ramp(c, 0, -1, 0, .9, ['#d95682', '#ff979a', '#ffe5b9']));
+    for (const x of [-.53, 0, .53]) shape(c, [x, -1, x * .79, .84], '#fff5d88a', .05);
+    glow(c, 0, .59, .74, .85, '#fff8da');
+    return sprite;
+  }
+  function meteor(c, x, y, length, strength, warm) {
+    const tailX = x + length, tailY = y - length * .48;
+    c.save();
+    c.globalAlpha *= strength;
+    const streak = ramp(c, x, y, tailX, tailY, ['#fffaff', warm ? '#ffb4dfbf' : '#9bdcf6d9', '#ffbbdd00']);
+    shape(c, [x, y - 1.35, tailX, tailY, x, y + 1.35], streak);
+    glow(c, x, y, 19, 19, '#ffc5e3', .8);
+    disc(c, x, y, 1.85, '#fff7fa');
+    c.restore();
+  }
+  const meteorItems = Array.from({ length: 7 }, (_, i) => ({
+    period: 3.6 + i * .32,
+    offset: .21 + i * .417,
+    length: i === 3 ? 183 : 55 + i * 11,
+    uX: .26 + i * .103,
+    warm: i % 3
+  }));
+  const festivalLanterns = (() => {
+    const random = seededRandom(761);
+    return Array.from({ length: 38 }, (_, i) => {
+      const near = i >= 35;
+      const r = near ? [8, 10, 15][i - 35] : random(1.4, 4.8);
+      const start = near ? [.27, .89, .59][i - 35] : random();
+      const speed = near ? .046 : .035 + r * .002;
+      const uX = near ? [.54, .86, .71][i - 35] : random(.05, .96);
+      const count = Math.ceil(r * 1.5);
+      const reflections = Array.from({ length: count }, (_, j) => ({
+        rxOffset: random(-r, r),
+        vY: random(.78, 1),
+        rw: random(1, r),
+        rh: random(.4, 1.27),
+        j,
+        color: j % 3 ? '#ff90b04d' : '#ffd4bc8a'
+      }));
+      return { r, start, speed, uX, idx: i, reflections };
+    });
+  })();
+  function festivalLights(c, w, h, scene, t) {
+    if (scene === 'meteors') {
+      for (let i = 0; i < meteorItems.length; i++) {
+        const m = meteorItems[i];
+        const u = (t / m.period + m.offset) % 1;
+        const x = w * m.uX + (.5 - u) * h * 1.29;
+        const y = h * (u * .62 - .05);
+        meteor(c, x, y, m.length, Math.sin(u * Math.PI) ** 2, m.warm);
+      }
+      return;
+    }
+    lanternSprite ||= lanternImage();
+    for (let i = 0; i < festivalLanterns.length; i++) {
+      const l = festivalLanterns[i];
+      const phase = (l.start + 1 - (t * l.speed) % 1) % 1;
+      const x = w * l.uX + Math.sin(t * .69 + l.idx * 5.7) * l.r * .85;
+      const y = (h * .79 + l.r * 1.5) * phase - l.r * 1.5;
+      const prevAlpha = c.globalAlpha;
+      c.globalAlpha = prevAlpha * Math.min(1, phase * 9, (1 - phase) * 6);
+      c.save();
+      c.translate(x, y);
+      c.rotate(.17 * Math.sin(t * .88 + l.idx));
+      c.drawImage(lanternSprite, -4 * l.r, -4 * l.r, l.r * 8, l.r * 8);
+      c.restore();
+      for (let k = 0; k < l.reflections.length; k++) {
+        const ref = l.reflections[k];
+        const dx = ref.rxOffset + Math.cos(2 * t + ref.j) * 3.4;
+        c.fillStyle = ref.color;
+        c.fillRect(x + dx, ref.vY * h, ref.rw, ref.rh);
+      }
+      c.globalAlpha = prevAlpha;
+    }
+  }
+  const bannerClouds = Array.from({ length: 7 }, (_, i) => ({
+    offset: i * .28,
+    vY: .15 + (i * .091) % .41
+  }));
+  const bannerFireflies = Array.from({ length: 15 }, (_, i) => {
+    const a = i * 2.4;
+    return { a, uX: .64 + .28 * Math.cos(a), vY: .67 + .18 * Math.sin(a * 5) };
+  });
+  function drawTile(tile) {
+    const { c, base, scene, windows, w, h, time: t } = tile;
+    c.drawImage(base, 0, 0, w, h);
+    if (scene !== 'lanterns') twinkle(c, w, h, t);
+    if (scene === 'lake') {
+      c.save();
+      c.globalAlpha = .64;
+      const x = (t * 8.6 + w * .48) % w - w * .48;
+      c.drawImage(tile.mist, x, 0, w, h * .46);
+      c.drawImage(tile.mist, x + (x > 0 ? -w : w), 0, w, h * .46);
+      c.restore();
+      moonRipples(c, base, w, h, t);
+    } else if (scene === 'lanterns' || scene === 'meteors') festivalLights(c, w, h, scene, t);
+    else {
+      if (scene === 'banner') {
+        for (let i = 0; i < bannerClouds.length; i++) {
+          const b = bannerClouds[i];
+          const u = (t * .035 + b.offset) % 1;
+          glow(c, (.4 + u * .88) * w, b.vY * h, 93, 4.6, '#ffe8e8', .36 * Math.sin(u * Math.PI));
+        }
+        for (let i = 0; i < bannerFireflies.length; i++) {
+          const f = bannerFireflies[i];
+          const b = t * .78 + f.a;
+          const light = (.5 + .5 * Math.sin(f.a + t * 1.85)) ** 2;
+          const x = f.uX * w + Math.sin(b * 1.38) * 14;
+          const y = f.vY * h + Math.cos(b) * 16;
+          glow(c, x, y, 8, 8, '#ffd599', light * .68);
+          disc(c, x, y, light * 1.5, '#fff3c3');
+        }
+      } else {
+        const u = (t * .072 + .29) % 1;
+        const x = w * (1.16 - u * 1.32), y = h * (.28 - .18 * u);
+        const light = .65 + .35 * Math.cos(t * 5);
+        shape(c, [x, y, x + w * .14, y + h * .019], ramp(c, x, y, x + w * .14, y + h * .019, ['#fff0eac4', '#ffe7e600']), 1);
+        glow(c, x, y, 10, 10, '#ffc3a9', light);
+        disc(c, x, y, light * 1.8, '#fff8ee');
+        for (let i = 0; i < windows.length; i += 3) {
+          const [wx, wy] = windows[i];
+          const wLight = (.5 + .5 * Math.sin(i * 17 + t * (1.2 + i % 5 * .4))) ** 3;
+          if (wLight > .1) glow(c, wx, wy, 6.4, 6.2, '#ffd4a9', wLight);
+        }
+      }
+      petalBreeze(c, w, h, t, scene === 'banner' ? 44 : 27);
+    }
+  }
+  const visibleTiles = new Set();
+  function animateTiles(dt) {
+    for (const tile of visibleTiles) {
+      if (!tile.c.canvas.isConnected) { visibleTiles.delete(tile); continue; }
+      tile.time += dt * .001;
+      if (tile.time - tile.last < .031) continue;
+      tile.last = tile.time;
+      drawTile(tile);
+    }
+  }
+
+  const digitShapes = [
+    'M8 6.1C4.6 6.1 3.4 9.3 3.4 13.5S4.6 20.9 8 20.9 12.6 17.7 12.6 13.5 11.4 6.1 8 6.1Z',
+    'M4.1 9.1 8.8 6.1V20.7M4.2 20.7H13',
+    'M3.9 7.5C7.6 4.9 12.2 6.1 12.2 9.5Q12.2 11.8 9.8 14.1L3.6 20.7H12.7',
+    'M4.1 7.4C6.8 5.4 12.1 5.4 12.1 9.7 12.1 12.3 10 13 7.3 13.1 9.9 13 12.6 13.9 12.6 17 12.6 21 7.4 22.2 3.6 19.8',
+    'M11.3 20.9V5.9L2.7 16.8H13.4',
+    'M12 6.3H4.7L4.1 12.8C8.5 10.5 12.7 12.3 12.7 16.2 12.7 20 8.3 22.5 3.8 19.7',
+    'M11.8 6.7C7.4 4.5 3.3 7.9 3.3 14.8 3.3 19 5.4 20.9 8.3 20.9 14.7 20.9 14.3 11.7 8.4 11.7 5.2 11.7 3.4 13.7 3.4 16.1',
+    'M3.4 6.3H12.8L5.8 20.8',
+    'M8 13.2C2.4 13.2 2.4 6.1 8 6.1S13.6 13.2 8 13.2C1.7 13.2 1.7 20.9 8 20.9S14.3 13.2 8 13.2Z',
+    'M4.2 20.3C8.6 22.5 12.7 19.1 12.7 12.2 12.7 8 10.6 6.1 7.7 6.1 1.3 6.1 1.7 15.3 7.6 15.3 10.8 15.3 12.6 13.3 12.6 10.9'
+  ];
+  const clockFormat = new Intl.DateTimeFormat('en-GB', {
+    timeZone: config.timezone, hourCycle: 'h23', hour: '2-digit', minute: '2-digit',
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+  });
+  const dateFormat = new Intl.DateTimeFormat('sv-SE', { timeZone: config.timezone });
+  let clockTimer;
+  function syncClock() {
+    clearTimeout(clockTimer);
+    const now = new Date();
+    const values = Object.fromEntries(clockFormat.formatToParts(now).map(part => [part.type, part.value]));
+    const time = `${values.hour}:${values.minute}`;
+    if (clock.dataset.time !== time) {
+      clock.dataset.time = time;
+      clockTimeNode.textContent = time;
+      clockTimeNode.dateTime = time;
+      numeralPaths.forEach((path, index) => {
+        if (index === 2) return;
+        path.setAttribute('d', digitShapes[Number(time[index])]);
+        path.setAttribute('stroke-width', time[index] === '4' ? '4.15' : '4.75');
+      });
+      clock.setAttribute('aria-label', time + ' · Giờ Việt Nam · Đổi màu');
+    }
+    const today = dateFormat.format(now);
+    if (dateNode.dateTime !== today) {
+      dateNode.textContent = `${values.weekday} ${Number(values.day)} ${values.month}`;
+      dateNode.dateTime = today;
+    }
+    clockTimer = setTimeout(syncClock, 60035 - (now.getTime() % 60000));
+  }
+  function typeLoop(text, minLength, delay, write, selected) {
+    const letters = typeof Intl.Segmenter === 'function'
+      ? Array.from(new Intl.Segmenter('vi', { granularity: 'grapheme' }).segment(text), p => p.segment)
+      : Array.from(text.normalize('NFC'));
+    let timer, index = letters.length, step = -1;
+    function tick() {
+      if (document.hidden || reduce.matches || !entered) return;
+      const selection = window.getSelection();
+      if (selected && selection && !selection.isCollapsed && selection.containsNode(selected, true)) {
+        timer = setTimeout(tick, 600);
+        return;
+      }
+      index += step;
+      write(letters.slice(0, index).join(''), index !== letters.length);
+      let wait = step > 0 ? 82 : 46;
+      if (index <= minLength) { step = 1; wait = 240; }
+      if (index >= letters.length) { step = -1; wait = delay; }
+      timer = setTimeout(tick, wait);
+    }
+    return running => {
+      clearTimeout(timer);
+      index = letters.length;
+      step = -1;
+      write(text, false);
+      if (running && !reduce.matches) timer = setTimeout(tick, delay);
+    };
+  }
+  const typeName = typeLoop(config.name, 0, 7600, (value, typing) => {
+    if (nameNode.textContent !== value) nameNode.textContent = value;
+    nameNode.classList.toggle('typing', typing);
+  }, nameNode);
+  const typeTitle = typeLoop(pageTitle, 1, 4100, value => {
+    document.title = value;
+  });
+  function updateTyping() {
+    const on = entered && !document.hidden;
+    typeName(on);
+    if (entered) typeTitle(on);
+  }
+  const tintChannels = $$('#sakura-tone feComponentTransfer > *');
+  const colorSample = el('canvas').getContext('2d', { willReadFrequently: true });
+  function colorValues(css) {
+    colorSample.fillStyle = css;
+    colorSample.fillRect(0, 0, 1, 1);
+    return Array.from(colorSample.getImageData(0, 0, 1, 1).data.slice(0, 3));
+  }
+  const palettes = config.accents.map(p => ({ tone: colorValues(p.color), bright: colorValues(p.bright) }));
+  const hex = channels => '#' + channels.map(value => value.toString(16).padStart(2, '0')).join('').toUpperCase();
+  const blend = (a, b, amount) => a.map((value, i) => Math.round(mix(value, b[i], amount)));
+  const soften = unit => unit * unit * (3 - 2 * unit);
+  let currentTone = palettes[0].tone, currentBright = palettes[0].bright;
+  let sceneTime = 0, cycleAt = 0, cycleStart = 0, transition;
+  let lastTone, lastBright, lastSceneDraw = -1;
+  let lastFilterTone = null, filterDirty = false;
+  let sceneryOccluded = false, needsSceneryResume = false;
+  function flushToneFilter(force = false) {
+    if (!filterDirty && !force) return;
+    const tone = currentTone;
+    const diff = lastFilterTone
+      ? Math.max(Math.abs(tone[0] - lastFilterTone[0]), Math.abs(tone[1] - lastFilterTone[1]), Math.abs(tone[2] - lastFilterTone[2]))
+      : Infinity;
+    if (!force && diff < 3 && transition) return;
+    lastFilterTone = [tone[0], tone[1], tone[2]];
+    filterDirty = false;
+    tintChannels.forEach((node, i) => {
+      const v = tone[i] / 255;
+      const table = [.016 + .085 * v, .074 + .27 * v, .181 + .498 * v, .365 + .56 * v, .64 + .36 * v];
+      node.setAttribute('tableValues', table.map(n => n.toFixed(3)).join(' '));
+    });
+  }
+  function paintTone(tone, bright) {
+    const color = hex(tone), highlight = hex(bright);
+    if (highlight !== lastBright) {
+      currentBright = bright;
+      lastBright = highlight;
+      root.style.setProperty('--bright', highlight);
+    }
+    if (color === lastTone) {
+      if (!sceneryOccluded && filterDirty && !transition) flushToneFilter(true);
+      return;
+    }
+    currentTone = tone;
+    lastTone = color;
+    root.style.setProperty('--accent', color);
+    landscape.style.setProperty('--glow', color + '16');
+    filterDirty = true;
+    if (!sceneryOccluded) flushToneFilter(!transition);
+  }
+  function setAccent(index, animate = false) {
+    accent = cycleStart = index % palettes.length;
+    cycleAt = sceneTime + (animate ? 14 : 0);
+    if (animate && !reduce.matches) {
+      transition = { start: sceneTime, tone: currentTone, bright: currentBright };
+    } else {
+      transition = null;
+      paintTone(palettes[accent].tone, palettes[accent].bright);
+      if (surface && !backgroundImage) surface.draw(sceneTime, currentTone);
+    }
+  }
+  function updateTone() {
+    if (transition) {
+      const t = clamp((sceneTime - transition.start) / .82, 0, 1);
+      const next = palettes[accent];
+      paintTone(blend(transition.tone, next.tone, soften(t)), blend(transition.bright, next.bright, soften(t)));
+      if (t === 1) transition = null;
+      return;
+    }
+    if (!entered || !config.colorCycleSeconds || palettes.length < 2 || sceneTime <= cycleAt) return;
+    const phase = (sceneTime - cycleAt) * palettes.length / Math.max(9, config.colorCycleSeconds);
+    const base = (cycleStart + Math.floor(phase)) % palettes.length;
+    const next = (base + 1) % palettes.length;
+    const t = soften(phase % 1);
+    accent = t < .5 ? base : next;
+    paintTone(blend(palettes[base].tone, palettes[next].tone, t), blend(palettes[base].bright, palettes[next].bright, t));
+  }
+  function animateScenery(dt) {
+    sceneTime += dt * .001;
+    if (sceneryOccluded) {
+      updateTone();
+      return;
+    }
+    const force = needsSceneryResume;
+    if (force) {
+      needsSceneryResume = false;
+      flushToneFilter(true);
+    } else {
+      const interval = pageOffset > .94 ? .06 : .016;
+      if (sceneTime - lastSceneDraw < interval) return;
+    }
+    lastSceneDraw = sceneTime;
+    updateTone();
+    if (selectionActive) tintSelection();
+    if (backgroundImage) return;
+    driftClouds();
+    surface?.draw(sceneTime, currentTone);
+    drawReflection(sceneTime);
+  }
+  function readLikes() {
+    const liked = storage.read('liked', '0') === '1';
+    likeBtn.setAttribute('aria-pressed', String(liked));
+    likesNode.textContent = liked ? '1' : '0';
+  }
+  function countVisit() {
+    const count = Math.max(0, parseInt(storage.read('views', '0'), 10) || 0) + 1;
+    viewsNode.textContent = count.toLocaleString('vi-VN');
+    storage.write('views', count);
+  }
+  window.addEventListener('storage', event => {
+    if (event.key === 'nguyenparis.liked') readLikes();
+    if (event.key === 'nguyenparis.views') viewsNode.textContent = Number(event.newValue || 0).toLocaleString('vi-VN');
+  });
+
+  const tapeCache = new Map();
+  const trackTempo = index => clamp(Number(config.tracks[index].bpm) || 80, 52, 140);
+  const releaseThread = () => new Promise(resolve => setTimeout(resolve, 0));
+  async function renderSamples(index, tempo, rate, left, right, yieldToPage) {
+    const scores = [
+      [[41, 52, 57, 60, 67], [45, 52, 55, 60, 64], [40, 50, 55, 59, 62], [43, 50, 53, 59, 64], [38, 53, 57, 60, 64], [41, 52, 55, 60, 69], [48, 55, 59, 62, 64], [43, 53, 57, 60, 64]],
+      [[39, 50, 55, 58, 65], [46, 53, 57, 62, 65], [41, 51, 55, 60, 65], [43, 53, 58, 62, 69], [36, 51, 55, 58, 62], [39, 53, 55, 58, 62], [46, 53, 57, 60, 65], [41, 51, 58, 60, 67]],
+      [[42, 53, 58, 61, 68], [46, 53, 56, 61, 65], [44, 54, 58, 60, 63], [41, 51, 56, 60, 63], [39, 54, 58, 61, 65], [46, 56, 61, 65, 68], [42, 53, 56, 61, 65], [44, 51, 54, 58, 63]]
+    ];
+    const voice = index % scores.length;
+    const random = seededRandom(570 + voice);
+    const beat = 60 / tempo, length = left.length;
+    const bank = new Map();
+    let sliceStart = performance.now();
+    async function cooperate() {
+      if (!yieldToPage || performance.now() - sliceStart < 5) return;
+      await yieldToPage();
+      sliceStart = performance.now();
+    }
+    function instrument(note, kind) {
+      const key = note + ':' + kind;
+      if (bank.has(key)) return bank.get(key);
+      const frequency = 440 * 2 ** ((note - 69) / 12);
+      const seconds = { felt: 4.1, chime: 3.65, bass: 2.73, kick: .49, brush: .31, hat: .13 }[kind];
+      const sample = new Float32Array(Math.floor(rate * seconds));
+      const increment = tau * frequency / rate;
+      const sin = Math.sin, exp = Math.exp;
+      let phase = 0, previous = 0, filtered = 0;
+      for (let i = 0; i < sample.length; i++) {
+        const t = i / rate, w = increment * i;
+        let value;
+        if (kind === 'felt') {
+          const keyTone = sin(w + .48 * exp(-6 * t) * sin(2.001 * w)) + .32 * sin(w * 1.00191) + .12 * sin(2.0024 * w);
+          value = keyTone * exp(-1.26 * t) * (1 - exp(-72 * t));
+        } else if (kind === 'chime') {
+          const tone = sin(w + .225 * sin(w * 3.004)) + .24 * sin(w * 1.0027) + .08 * sin(w * 4.004);
+          value = tone * exp(-1.61 * t) * (1 - exp(-101 * t));
+        } else if (kind === 'bass') {
+          value = (sin(w) + .17 * sin(2 * w)) * exp(-1.49 * t) * (1 - exp(-24 * t));
+        } else if (kind === 'kick') {
+          phase += tau * (47 + 91 * exp(-32 * t)) / rate;
+          value = sin(phase) * exp(-10.8 * t) * (1 - exp(-530 * t));
+        } else {
+          const white = random(-1, 1);
+          filtered = .72 * filtered + .28 * white;
+          value = kind === 'hat' ? .4 * (white - previous) * exp(-39 * t) : (filtered + .16 * sin(1118 * t)) * exp(-18 * t);
+          previous = white;
+        }
+        sample[i] = value * Math.min(1, (sample.length - i) / 960);
+      }
+      bank.set(key, sample);
+      return sample;
+    }
+    if (yieldToPage) for (const chord of scores[voice]) {
+      instrument(chord[0], 'bass');
+      await cooperate();
+      for (const note of chord.slice(1)) {
+        instrument(note, 'felt');
+        await cooperate();
+        instrument(note + 12, 'chime');
+        await cooperate();
+      }
+    }
+    function sound(kind, note, when, gain, pan) {
+      const sample = instrument(note, kind);
+      const start = Math.round(when * beat * rate);
+      const a = gain * (1 - pan), b = gain * (1 + pan);
+      let position = (start + length) % length;
+      for (let i = 0; i < sample.length; i++) {
+        left[position] += sample[i] * a;
+        right[position] += sample[i] * b;
+        if (++position === length) position = 0;
+      }
+    }
+    for (let bar = 0; bar < 16; bar++) {
+      const t = bar * 4, chord = scores[voice][bar % 8];
+      const strength = random(.86, 1.05);
+      sound('bass', chord[0], t, .166, 0);
+      for (let i = 1; i < chord.length; i++) {
+        sound('felt', chord[i], t + i * .032 + random(0, .021), .068 * strength, (i - 2.4) * .13);
+      }
+      if (bar % 4 !== 3) {
+        sound('felt', chord[bar % 3 + 1], t + 2.55, .057, .2);
+        sound('felt', chord[3], t + 2.59, .037, -.24);
+      }
+      const steps = bar % 4 === 0 ? [1.57, 2, 3.31] : bar % 2 ? [.57, 2.78] : [.77, 1.53, 2.57, 3.5];
+      for (const step of steps) {
+        if (random() < .27) continue;
+        const tone = chord[Math.floor(random(1, 5))] + 12;
+        const gain = random(.024, .064);
+        sound('chime', tone, t + step, gain, random(-.32, .32));
+        sound('chime', tone, t + step + .746, gain * .27, .47);
+        sound('chime', tone, t + step + 1.491, gain * .11, -.51);
+      }
+      if (voice !== 1 && bar !== 15) {
+        sound('kick', 0, t, .182, 0);
+        sound('kick', 0, t + (bar % 3 === 2 ? 2.54 : 2), .137, 0);
+        if (bar % 4 === 1) sound('kick', 0, t + 3.27, .09, 0);
+        for (const offset of [1, 3]) sound('brush', 0, t + offset + .045, .134, -.07);
+        for (let j = 0; j < 8; j++) {
+          if (random() < .17) continue;
+          sound('hat', 0, t + .5 * j + (j % 2 ? .06 : .012), random(.009, .028), random(-.32, .32));
+        }
+      }
+      await cooperate();
+    }
+    let a = 0, b = 0;
+    const delay = Math.round(rate * beat * .458);
+    for (let i = 0; i < length; i++) {
+      const tail = (i + length - delay) % length;
+      const windowGain = Math.min(1, i / 500, (length - 1 - i) / 500);
+      const air = (random() - .5) * .009;
+      a += .57 * (left[i] + .12 * right[tail] + air - a);
+      b += .57 * (right[i] + .12 * left[tail] + air - b);
+      left[i] = a * windowGain;
+      right[i] = b * windowGain;
+      if (i % 32768 === 32767) await cooperate();
+    }
+  }
+  async function mixTrack({ data }) {
+    const { index, tempo, rate, length } = data;
+    const left = new Float32Array(length), right = new Float32Array(length);
+    await renderSamples(index, tempo, rate, left, right);
+    self.postMessage([left, right], [left.buffer, right.buffer]);
+  }
+  async function makeTape(index) {
+    const rate = 24000, tempo = trackTempo(index), length = Math.round(64 * 60 / tempo * rate);
+    const buffer = new AudioBuffer({ numberOfChannels: 2, length, sampleRate: rate });
+    if (standardPage && window.Worker && buffer.copyToChannel) {
+      const code = ['const tau = Math.PI * 2;', seededRandom, renderSamples, mixTrack, 'self.onmessage = mixTrack;'].join('\n');
+      const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+      let worker, timeout;
+      try {
+        worker = new Worker(url);
+        const channels = await new Promise((resolve, reject) => {
+          worker.onmessage = e => resolve(e.data);
+          worker.onmessageerror = reject;
+          worker.onerror = e => { e.preventDefault(); reject(e); };
+          timeout = setTimeout(reject, 6000);
+          worker.postMessage({ index, tempo, rate, length });
+        });
+        channels.forEach((channel, i) => buffer.copyToChannel(channel, i));
+        return buffer;
+      } catch {} finally {
+        clearTimeout(timeout);
+        worker?.terminate();
+        URL.revokeObjectURL(url);
+      }
+    }
+    await renderSamples(index, tempo, rate, buffer.getChannelData(0), buffer.getChannelData(1), releaseThread);
+    return buffer;
+  }
+  function tapeFor(index) {
+    if (!tapeCache.has(index)) {
+      const tape = makeTape(index).catch(error => { tapeCache.delete(index); throw error; });
+      tapeCache.set(index, tape);
+      if (tapeCache.size > 3) tapeCache.delete(tapeCache.keys().next().value);
+    }
+    return tapeCache.get(index);
+  }
+  async function prepareTapes() {
+    if (!window.AudioBuffer) return;
+    const limit = entered ? Math.min(3, config.tracks.length) : 1;
+    for (let offset = 0; offset < limit; offset++) {
+      if (document.hidden) break;
+      const index = (engine.index + offset) % config.tracks.length;
+      if (!config.tracks[index].src) {
+        try { await tapeFor(index); } catch { break; }
+      }
+    }
+  }
+
+  const player = $('.player');
+  const play = $('#play');
+  const playUseNode = play.querySelector('use');
+  const volume = $('#volume');
+  const mute = $('#mute');
+  const muteUseNode = mute.querySelector('use');
+  const seek = $('#seek');
+  const bars = $$('.meter i');
+  const audio = new Audio();
+  audio.preload = 'metadata';
+  const engine = {
+    context: null, output: null, analyser: null, frequency: null, buffer: null,
+    source: null, envelope: null, index: 0, startTime: 0, position: 0, duration: 0,
+    level: clamp(config.volume, 0, 100) / 100, muted: false, playing: false,
+    dragging: false, local: false, token: 0, fileSource: null
+  };
+  const currentTrack = () => config.tracks[engine.index];
+  const bpm = () => trackTempo(engine.index);
+  const formatTime = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+  function getTime() {
+    if (!engine.playing) return engine.position;
+    if (engine.local) return audio.currentTime;
+    if (!engine.source) return engine.position;
+    return clamp(engine.context.currentTime - engine.startTime, 0, engine.duration);
+  }
+  let lastSeekFill = '', lastSeekText = '';
+  function progress(time = getTime()) {
+    const value = clamp(time, 0, engine.duration);
+    const fraction = engine.duration ? value / engine.duration : 0;
+    if (!engine.dragging) {
+      const sv = String(Math.round(fraction * 1000));
+      if (seek.value !== sv) seek.value = sv;
+    }
+    const fill = `${(fraction * 100).toFixed(2)}%`;
+    if (fill !== lastSeekFill) {
+      lastSeekFill = fill;
+      seek.style.setProperty('--fill', fill);
+    }
+    const formatted = formatTime(value), total = formatTime(engine.duration);
+    if (elapsedNode.textContent !== formatted) elapsedNode.textContent = formatted;
+    if (durationNode.textContent !== total) durationNode.textContent = total;
+    const vt = `${formatted} / ${total}`;
+    if (vt !== lastSeekText) {
+      lastSeekText = vt;
+      seek.setAttribute('aria-valuetext', vt);
+    }
+  }
+  function updateLevel() {
+    const level = engine.muted ? 0 : engine.level;
+    if (engine.output) engine.output.gain.setTargetAtTime(level, engine.context.currentTime, .02);
+    audio.volume = engine.fileSource ? 1 : level;
+    audio.muted = !level;
+    volume.value = Math.round(level * 100);
+    volume.style.setProperty('--fill', volume.value + '%');
+    volume.setAttribute('aria-valuetext', volume.value + '%');
+    muteUseNode.setAttribute('href', level ? '#speaker' : '#silent');
+    mute.setAttribute('aria-label', level ? 'Tắt tiếng' : 'Bật tiếng');
+    mute.setAttribute('aria-pressed', String(!level));
+  }
+  function audioContext() {
+    if (!engine.context) engine.context = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+    return engine.context;
+  }
+  function audioGraph() {
+    if (engine.output) return;
+    const context = audioContext();
+    const output = context.createGain();
+    const analyser = context.createAnalyser();
+    analyser.fftSize = 2048;
+    analyser.smoothingTimeConstant = .63;
+    engine.analyser = analyser;
+    engine.frequency = new Uint8Array(analyser.frequencyBinCount);
+    engine.output = output;
+    analyser.connect(output);
+    output.connect(context.destination);
+    updateLevel();
+  }
+  let gateAudio;
+  function chargeSound(hold) {
+    if (!config.holdSound || engine.muted || !engine.level) return;
+    if (!engine.output) {
+      const effect = new Audio('./media/hold.mp3');
+      effect.volume = engine.level;
+      gateAudio = { effect };
+      effect.play().catch(() => {});
+      return;
+    }
+    const context = engine.context;
+    const start = () => {
+      if (entryHold !== hold || context.state !== 'running' || gateAudio || document.hidden) return;
+      const elapsed = (performance.now() - hold.start) / 1000;
+      const remaining = gateDuration / 1000 - elapsed;
+      if (remaining < .14) return;
+      const now = context.currentTime, end = now + remaining;
+      const bus = context.createGain(), voices = [];
+      bus.gain.setValueAtTime(0, now);
+      bus.gain.linearRampToValueAtTime(.26, now + Math.min(.18, remaining * .25));
+      bus.gain.exponentialRampToValueAtTime(.94, end);
+      bus.gain.setTargetAtTime(0, end, .055);
+      bus.connect(engine.output);
+      const tone = (from, to, strength) => {
+        const source = context.createOscillator(), level = context.createGain();
+        source.frequency.setValueAtTime(mix(from, to, elapsed / (remaining + elapsed)), now);
+        source.frequency.exponentialRampToValueAtTime(to, end);
+        level.gain.value = strength;
+        source.connect(level).connect(bus);
+        source.start(now);
+        source.stop(end + .32);
+        voices.push(source);
+      };
+      tone(131, 261.63, .084);
+      tone(197, 393.4, .04);
+      tone(392, 785, .016);
+      const air = context.createBuffer(1, Math.floor(context.sampleRate * .4), context.sampleRate);
+      const samples = air.getChannelData(0);
+      for (let i = 0; i < samples.length; i++) samples[i] = (Math.random() - .5) * .52;
+      const wind = context.createBufferSource(), sweep = context.createBiquadFilter();
+      wind.buffer = air;
+      wind.loop = true;
+      sweep.type = 'bandpass';
+      sweep.Q.value = 1.7;
+      sweep.frequency.setValueAtTime(480, now);
+      sweep.frequency.exponentialRampToValueAtTime(2600, end);
+      wind.connect(sweep).connect(bus);
+      wind.start(now);
+      wind.stop(end + .35);
+      wind.onended = () => bus.disconnect();
+      voices.push(wind);
+      gateAudio = { bus, voices };
+    };
+    if (context.state === 'running') start();
+    else context.resume().then(start).catch(() => {});
+  }
+  function releaseCharge(complete) {
+    if (!gateAudio) return;
+    const { bus, voices, effect } = gateAudio;
+    gateAudio = null;
+    if (effect) {
+      if (!complete || effect.readyState < 2) effect.pause();
+      else if (effect.currentTime < 1.9) effect.currentTime = 2;
+      return;
+    }
+    const context = engine.context, at = context.currentTime;
+    if (!complete || context.state !== 'running') {
+      const gain = bus.gain, value = gain.value;
+      gain.cancelScheduledValues(at);
+      gain.setValueAtTime(value, at);
+      gain.linearRampToValueAtTime(0, at + .045);
+      for (const source of voices) source.stop(at + .055);
+      return;
+    }
+    for (const ratio of [1, 2.007, 3.16]) {
+      const bell = context.createOscillator(), ring = context.createGain();
+      bell.frequency.value = 784 * ratio;
+      ring.gain.setValueAtTime(0, at);
+      ring.gain.linearRampToValueAtTime(.088 / (ratio * ratio), at + .016);
+      ring.gain.exponentialRampToValueAtTime(.00001, at + 1.38 / ratio);
+      bell.connect(ring).connect(engine.output);
+      bell.onended = () => ring.disconnect();
+      bell.start(at);
+      bell.stop(at + 1.4 / ratio);
+    }
+  }
+  function showPlayerState() {
+    const playing = engine.playing;
+    player.dataset.cursor = playing ? 'PAUSE' : 'PLAY';
+    playUseNode.setAttribute('href', playing ? '#pause' : '#start');
+    play.setAttribute('aria-label', playing ? 'Tạm dừng' : 'Phát nhạc');
+    const state = config.discord.status;
+    const follows = state === 'player';
+    if (discordLive.monitored) {
+      const dState = discordLive.status || 'offline';
+      const fallbackText = dState === 'offline'
+        ? formatLastSeen(discordLive.lastSeen)
+        : (dState === 'online' ? 'Online' : dState === 'idle' ? 'Idle' : 'Do Not Disturb');
+      const text = discordLive.activityText || fallbackText;
+      dotStatus.dataset.state = dState;
+      bioNode.textContent = text;
+      bioNode.parentElement.setAttribute('title', text);
+    } else if (discordLive.lastSeen > 0) {
+      const text = formatLastSeen(discordLive.lastSeen);
+      dotStatus.dataset.state = 'offline';
+      bioNode.textContent = text;
+      bioNode.parentElement.setAttribute('title', text);
+    } else {
+      const nowPlaying = playing ? 'Playing ' + (currentTrack().subtitle || currentTrack().title).toLowerCase() : 'Music paused';
+      const bio = config.discord.bio || (follows ? nowPlaying : 'Discord');
+      dotStatus.dataset.state = follows ? (playing ? 'online' : 'idle') : state;
+      bioNode.textContent = bio;
+      bioNode.parentElement.setAttribute('title', follows && !config.discord.bio ? `Nhạc trên trang này: ${currentTrack().title}` : bio);
+    }
+    if (!playing || reduce.matches) bars.forEach((bar, index) => {
+      bar.style.transform = `scaleY(${playing ? [.23, .51, .72, .36, .88, .49, .65, .38, .24][index] : .16})`;
+    });
+    refreshCursor();
+  }
+  function meter() {
+    if (!engine.playing || reduce.matches) return;
+    const analyser = engine.analyser;
+    const data = engine.frequency;
+    const levels = [56, 92, 147, 220, 294, 395, 555, 791, 1246];
+    const measured = analyser && (!engine.local || engine.fileSource);
+    if (measured) analyser.getByteFrequencyData(data);
+    for (let i = 0; i < bars.length; i++) {
+      let value;
+      if (measured) {
+        const bin = Math.max(1, Math.round(levels[i] * analyser.fftSize / engine.context.sampleRate));
+        const amp = Math.max(data[bin - 1], data[bin], data[bin + 1]) / 255;
+        value = clamp(.14 + amp ** 2 * (i < 4 ? .72 : 1.12), .14, 1);
+      } else {
+        const phase = audio.currentTime * bpm() * tau / 60;
+        value = .24 + .69 * Math.abs(Math.sin(phase * (i % 3 + 1) * .5 + 1.84 * i));
+      }
+      bars[i].style.transform = `scaleY(${value})`;
+    }
+  }
+  function marquee() {
+    const distance = trackTitleNode.scrollWidth + 34;
+    trackWindowNode.classList.toggle('long', trackTitleNode.scrollWidth > trackWindowNode.clientWidth + 1);
+    trackTitleNode.style.setProperty('--distance', `${distance}px`);
+    trackTitleNode.style.setProperty('--period', `${Math.max(8, distance / 24)}s`);
+  }
+  function releaseSource() {
+    if (engine.source) {
+      const { source, envelope, context } = engine;
+      const at = context.currentTime;
+      envelope.gain.cancelScheduledValues(at);
+      envelope.gain.setValueAtTime(envelope.gain.value, at);
+      envelope.gain.linearRampToValueAtTime(0, at + .016);
+      source.onended = () => { source.disconnect(); envelope.disconnect(); };
+      source.stop(at + .022);
+      engine.source = null;
+      engine.envelope = null;
+    }
+    if (!audio.paused) audio.pause();
+  }
+  function startTape() {
+    const context = engine.context;
+    const source = context.createBufferSource();
+    const envelope = context.createGain();
+    const at = context.currentTime;
+    const remaining = engine.duration - engine.position;
+    envelope.gain.setValueAtTime(0, at);
+    envelope.gain.linearRampToValueAtTime(1, at + Math.min(remaining * .2, .023));
+    envelope.gain.setValueAtTime(1, at + remaining - Math.min(remaining * .5, .09));
+    envelope.gain.linearRampToValueAtTime(0, at + remaining);
+    source.buffer = engine.buffer;
+    source.loop = true;
+    source.connect(envelope);
+    envelope.connect(engine.analyser);
+    engine.envelope = envelope;
+    engine.source = source;
+    source.onended = () => {
+      source.disconnect();
+      envelope.disconnect();
+      if (engine.source === source && engine.playing) {
+        engine.source = null;
+        engine.envelope = null;
+        chooseTrack(1);
+      }
+    };
+    engine.startTime = at - engine.position;
+    source.start(at, engine.position % engine.buffer.duration, remaining);
+  }
+  function audioFailed() {
+    if (!engine.local) return;
+    const resume = engine.playing;
+    engine.local = false;
+    engine.playing = false;
+    engine.token++;
+    releaseSource();
+    engine.duration = 192 * 60 / bpm();
+    engine.position = 0;
+    progress(0);
+    showPlayerState();
+    notify('Không mở được tệp nhạc. Đã chuyển sang ambient.');
+    if (resume) startMusic();
+  }
+  async function startMusic() {
+    if (engine.playing) return;
+    const token = ++engine.token;
+    if (engine.duration && engine.position >= engine.duration - .01) engine.position = 0;
+    try {
+      if (!engine.local || (window.AudioContext || window.webkitAudioContext)) audioGraph();
+      const ready = engine.context?.state === 'running' ? null : engine.context?.resume();
+      engine.playing = true;
+      if (engine.local) {
+        const url = new URL(currentTrack().src, document.baseURI);
+        const sameOrigin = url.origin === location.origin && /^https?:$/.test(url.protocol);
+        if (engine.context && sameOrigin && !engine.fileSource) {
+          engine.fileSource = engine.context.createMediaElementSource(audio);
+          engine.fileSource.connect(engine.analyser);
+          updateLevel();
+        }
+        if (audio.readyState > 0) audio.currentTime = engine.position;
+        const playing = audio.play();
+        showPlayerState();
+        await Promise.all([ready, playing]);
+      } else {
+        showPlayerState();
+        const [tape] = await Promise.all([tapeFor(engine.index), ready]);
+        if (token !== engine.token || !engine.playing) return;
+        engine.buffer = tape;
+        startTape();
+      }
+    } catch (error) {
+      if (token !== engine.token) return;
+      if (engine.local && error.name === 'NotSupportedError') { audioFailed(); return; }
+      engine.playing = false;
+      releaseSource();
+      showPlayerState();
+      notify('Chưa phát được nhạc. Nhấn Play để thử lại.');
+    }
+  }
+  function pauseMusic() {
+    if (!engine.playing) return;
+    engine.position = getTime();
+    engine.playing = false;
+    engine.token++;
+    releaseSource();
+    showPlayerState();
+    progress();
+  }
+  function toggleMusic() {
+    if (engine.playing) pauseMusic();
+    else startMusic();
+  }
+  function chooseTrack(delta) {
+    const resume = engine.playing;
+    engine.playing = false;
+    engine.token++;
+    releaseSource();
+    engine.index = (engine.index + delta + config.tracks.length) % config.tracks.length;
+    engine.position = 0;
+    engine.dragging = false;
+    engine.buffer = null;
+    const track = currentTrack();
+    engine.local = Boolean(track.src);
+    engine.duration = engine.local ? 0 : 192 * 60 / bpm();
+    if (engine.local) {
+      audio.src = track.src;
+    } else if (audio.hasAttribute('src')) {
+      audio.removeAttribute('src');
+      audio.load();
+    }
+    const cover = el('canvas');
+    cover.id = 'artwork';
+    $('.cover').replaceChildren(cover);
+    const paintCover = () => { if (cover.isConnected) illustration(cover, track.scene, 320, 320, 1); };
+    if (entered) paintCover();
+    else nextPaint(paintCover);
+    if (track.cover) {
+      const img = new Image();
+      img.alt = '';
+      img.onload = () => cover.replaceWith(img);
+      img.src = track.cover;
+    }
+    trackTitleNode.textContent = track.title;
+    $('.genre').textContent = track.subtitle || '';
+    marquee();
+    progress(0);
+    showPlayerState();
+    if (resume) startMusic();
+  }
+  function seekTo(time) {
+    engine.dragging = false;
+    if (engine.duration <= 0) return;
+    engine.position = clamp(time, 0, engine.duration);
+    if (engine.position >= engine.duration && engine.playing) { chooseTrack(1); return; }
+    if (engine.local && audio.readyState) audio.currentTime = engine.position;
+    else if (engine.playing && engine.buffer) {
+      releaseSource();
+      startTape();
+    }
+    progress(engine.position);
+  }
+  audio.addEventListener('loadedmetadata', () => {
+    if (!engine.local || !Number.isFinite(audio.duration)) return;
+    engine.duration = audio.duration;
+    progress();
+  });
+  audio.addEventListener('ended', () => { if (engine.local && engine.playing) chooseTrack(1); });
+  audio.addEventListener('error', audioFailed);
+  play.addEventListener('click', toggleMusic);
+  player.addEventListener('click', event => {
+    if (!event.target.closest('button, input') && !window.getSelection()?.toString()) toggleMusic();
+  });
+  $('#previous').addEventListener('click', () => chooseTrack(-1));
+  $('#next-track').addEventListener('click', () => chooseTrack(1));
+  seek.addEventListener('input', () => {
+    engine.dragging = true;
+    progress(engine.duration * Number(seek.value) / 1000);
+  });
+  seek.addEventListener('change', () => seekTo(engine.duration * Number(seek.value) / 1000));
+  seek.addEventListener('pointercancel', () => { engine.dragging = false; progress(); });
+  seek.addEventListener('blur', () => { if (engine.dragging) seekTo(engine.duration * Number(seek.value) / 1000); });
+  seek.addEventListener('keydown', event => {
+    if (!['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+    event.preventDefault();
+    seekTo(getTime() + (event.key === 'ArrowRight' || event.key === 'ArrowUp' ? 5 : -5));
+  });
+  let volumeTimer;
+  mute.addEventListener('click', () => {
+    if (engine.level === 0) { engine.level = Math.max(.1, config.volume / 100); engine.muted = false; }
+    else engine.muted = !engine.muted;
+    updateLevel();
+    if (!fine.matches) {
+      clearTimeout(volumeTimer);
+      volumeBox.classList.add('open');
+      volumeTimer = setTimeout(() => volumeBox.classList.remove('open'), 3400);
+    }
+  });
+  volume.addEventListener('input', () => {
+    engine.muted = false;
+    engine.level = Number(volume.value) / 100;
+    updateLevel();
+  });
+
+  const pointer = {
+    x: -100, y: -100, loopX: -100, loopY: -100, vx: 0, vy: 0,
+    targetX: 0, targetY: 0, driftX: 0, driftY: 0,
+    visible: false, label: '', feedback: '', trailAt: 0, lastMove: 0, lastTarget: null
+  };
+  const point = $('#point');
+  const halo = $('#halo');
+  const effects = $('#gestures');
+  const cursorText = $('.lens span');
+  let feedbackTimer, holdTimer;
+  let pressStart;
+  let selectionActive = false, selectionOrigin, selectionTime, selectionDistance = 0, selectionShift = 0;
+  function tintSelection() {
+    const t = sceneTime - selectionTime;
+    selectionShift = mix(selectionShift, selectionDistance, .29);
+    const hue = (334 + t * 59 + selectionShift * .86) % 360;
+    root.style.setProperty('--selection-tint', `hsl(${hue.toFixed(1)} 96% 81%)`);
+  }
+  function selectionState() {
+    const selected = getSelection();
+    const active = entered && !reduce.matches && fine.matches && !selected?.isCollapsed && page.contains(selected?.anchorNode);
+    if (selectionActive === active) return;
+    selectionActive = active;
+    if (active) {
+      selectionTime = sceneTime;
+      selectionShift = 0;
+      tintSelection();
+    } else root.style.removeProperty('--selection-tint');
+  }
+  document.addEventListener('selectionchange', selectionState);
+  function refreshCursor(target = pointer.lastTarget) {
+    if (!pointer.visible) return;
+    const surface = target?.closest?.('[data-cursor]');
+    if (pointer.feedback && surface !== pointer.feedbackTarget) {
+      pointer.feedback = '';
+      clearTimeout(feedbackTimer);
+    }
+    const label = pointer.feedback || surface?.dataset.cursor || '';
+    if (pointer.label === label) return;
+    pointer.label = label;
+    cursorText.textContent = label;
+    halo.classList.toggle('labeled', Boolean(label));
+  }
+  function cursorMessage(text) {
+    clearTimeout(feedbackTimer);
+    pointer.feedback = text;
+    pointer.feedbackTarget = pointer.lastTarget?.closest?.('[data-cursor]');
+    refreshCursor();
+    feedbackTimer = setTimeout(() => {
+      pointer.feedback = '';
+      refreshCursor();
+    }, 1250);
+  }
+  function hidePointer() {
+    pointer.visible = false;
+    pointer.targetX = pointer.targetY = 0;
+    halo.classList.remove('down');
+    root.classList.remove('custom-pointer');
+  }
+  function moveCursor(dt) {
+    if (!pointer.visible) return;
+    const dx = pointer.x - pointer.loopX, dy = pointer.y - pointer.loopY;
+    const smooth = 1 - Math.exp(-dt / 72);
+    pointer.loopX += dx * smooth;
+    pointer.loopY += dy * smooth;
+    const angle = Math.atan2(dy, dx);
+    const squash = Math.min(.34, Math.hypot(dx, dy) * .0037);
+    halo.style.transform = `translate3d(${pointer.loopX}px,${pointer.loopY}px,0) rotate(${angle}rad) scale(${1 + squash},${1 - .58 * squash}) rotate(${-angle}rad)`;
+  }
+  function particle(kind, x, y, dx, dy, life, size, color) {
+    if (reduce.matches || effects.childElementCount > 115) return;
+    const node = el('span', 'particle ' + kind);
+    node.style.left = x + 'px';
+    node.style.top = y + 'px';
+    node.style.width = size + 'px';
+    node.style.height = size * (kind === 'petal' ? .55 : 1) + 'px';
+    node.style.color = color || 'var(--accent)';
+    if (kind === 'heart' || kind === 'spark') node.append(icon(kind));
+    effects.append(node);
+    const angle = (Math.random() - .5) * (kind === 'heart' ? 76 : 520);
+    const arc = kind === 'petal' ? -80 : 0;
+    const end = kind === 'petal' ? 82 : 0;
+    const animation = node.animate([
+      { transform: 'translate3d(0,0,0) scale(.48)', opacity: .94 },
+      { transform: `translate3d(${dx * .6}px,${dy * .62 + arc}px,0) rotate(${angle * .46}deg) scale(1)`, opacity: .87, offset: .38 },
+      { transform: `translate3d(${dx}px,${dy + end}px,0) rotate(${angle}deg) scale(.34)`, opacity: 0 }
+    ], { duration: life, easing: 'cubic-bezier(.22,.55,.29,1)' });
+    animation.onfinish = () => node.remove();
+  }
+  function ripple(x, y) {
+    if (reduce.matches || !Element.prototype.animate) return;
+    const ring = el('span', 'ripple');
+    ring.style.left = x + 'px';
+    ring.style.top = y + 'px';
+    effects.append(ring);
+    const wave = ring.animate([{ transform: 'scale(.08)', opacity: .96 }, { transform: 'scale(1.25)', opacity: 0 }], { duration: 695, easing: 'cubic-bezier(.18,.61,.25,1)' });
+    wave.onfinish = () => ring.remove();
+    for (let j = 0; j < 7; j++) {
+      const a = j * tau / 7 + Math.random() * .76, radius = 26 + Math.random() * 34;
+      particle('spark', x, y, Math.cos(a) * radius, Math.sin(a) * radius, 530 + Math.random() * 290, 5 + Math.random() * 7, j % 3 === 0 ? '#fff' : '');
+    }
+  }
+  function centerOf(target) {
+    const bounds = target.getBoundingClientRect();
+    return { x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 };
+  }
+  function atClick(event) {
+    return event.detail && (event.clientX || event.clientY) ? { x: event.clientX, y: event.clientY } : centerOf(event.target);
+  }
+  function changePalette(origin) {
+    setAccent(accent + 1, true);
+    for (let j = 0; j < 58; j++) {
+      const a = Math.random() * tau, length = 75 + Math.random() * 255;
+      particle(j % 5 ? 'petal' : 'spark', origin.x, origin.y, Math.cos(a) * length, Math.sin(a) * length * .72, 1200 + Math.random() * 1050, 6 + Math.random() * 13, j % 5 === 0 ? '#fff' : '');
+    }
+    notify(config.accents[accent].name);
+  }
+  function stopHold() {
+    clearTimeout(holdTimer);
+    pressStart = null;
+    clock.classList.remove('holding');
+  }
+  clock.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || !event.isPrimary) return;
+    stopHold();
+    pressStart = { x: event.clientX, y: event.clientY, id: event.pointerId };
+    clock.classList.add('holding');
+    holdTimer = setTimeout(() => {
+      if (pressStart) changePalette(pressStart);
+      stopHold();
+    }, 700);
+  });
+  clock.addEventListener('pointerleave', stopHold);
+  for (const type of ['dragstart', 'selectstart', 'contextmenu']) clock.addEventListener(type, event => event.preventDefault());
+  clock.addEventListener('keydown', event => { if (event.repeat && event.key === 'Enter') event.preventDefault(); });
+  clock.addEventListener('click', event => { if (event.detail === 0 && !event.pointerType) changePalette(centerOf(clock)); });
+  function releasePointer(event) {
+    if (pressStart?.id === event.pointerId) stopHold();
+    if (event.isPrimary) selectionOrigin = null;
+    halo.classList.remove('down');
+  }
+  document.addEventListener('pointerup', releasePointer, { passive: true });
+  document.addEventListener('pointercancel', releasePointer, { passive: true });
+  document.addEventListener('pointerdown', event => {
+    if (event.isPrimary && event.pointerType === 'mouse' && event.button === 0) {
+      selectionOrigin = { x: event.clientX, y: event.clientY };
+      selectionDistance = 0;
+    }
+    if (event.pointerType === 'touch') hidePointer();
+    else if (canPoint()) halo.classList.add('down');
+    if (!event.target.closest('.volume-box')) volumeBox.classList.remove('open');
+  }, { passive: true });
+  document.addEventListener('click', event => {
+    if (event.target.closest('#gate')) return;
+    const { x, y } = atClick(event);
+    if (!event.target.closest('.highlight') && (!event.target.closest('.profile-link') || !forwardingProfile)) ripple(x, y);
+    const link = event.target.closest('a[target="_blank"]');
+    if (link) {
+      if (!standardPage) {
+        event.preventDefault();
+        manualCopy(link.href, 'Sao chép liên kết');
+        return;
+      }
+      cursorMessage('VIEW');
+      notify('Mở ' + link.hostname.replace(/^www\./, ''));
+    }
+  }, { capture: true });
+  let forwardingProfile = false;
+  $('.presence').addEventListener('click', event => {
+    if (event.target.closest('a,button') || window.getSelection()?.toString()) return;
+    forwardingProfile = true;
+    $('.profile-link').click();
+    forwardingProfile = false;
+  });
+  document.addEventListener('pointermove', event => {
+    const x = event.clientX, y = event.clientY;
+    if (pressStart?.id === event.pointerId && Math.hypot(pressStart.x - x, pressStart.y - y) > 8) stopHold();
+    if (!canPoint() || event.pointerType === 'touch') return;
+    if (selectionOrigin && (event.buttons & 1)) selectionDistance = Math.hypot(x - selectionOrigin.x, y - selectionOrigin.y);
+    const now = performance.now();
+    if (!pointer.visible) {
+      pointer.visible = true;
+      pointer.loopX = pointer.x = x;
+      pointer.loopY = pointer.y = y;
+      root.classList.add('custom-pointer');
+    }
+    const dx = x - pointer.x, dy = y - pointer.y;
+    if (now - pointer.trailAt > 31 && dx * dx + dy * dy > 6) {
+      pointer.trailAt = now;
+      particle('dust', x, y, Math.random() * 16 - 8, 10 + Math.random() * 21, Math.random() * 450 + 390, 1.23 + Math.random() * 1.7, Math.random() < .54 ? '#ffb7cd' : '#fff');
+    }
+    pointer.vx = clamp(dx / Math.max(1, now - pointer.lastMove), -1.1, 1.1);
+    pointer.vy = clamp(dy / Math.max(1, now - pointer.lastMove), -1.1, 1.1);
+    pointer.lastMove = now;
+    pointer.x = x;
+    pointer.y = y;
+    pointer.targetX = x / innerWidth * 2 - 1;
+    pointer.targetY = y / innerHeight * 2 - 1;
+    pointer.lastTarget = event.target;
+    point.style.transform = `translate3d(${x}px,${y}px,0)`;
+    refreshCursor(event.target);
+  }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', hidePointer);
+  window.addEventListener('blur', () => { hidePointer(); stopHold(); cancelOpening(); selectionOrigin = null; });
+  function tileFeedback(node) {
+    let timer, wave;
+    const clear = () => {
+      clearTimeout(timer);
+      node.classList.remove('pressing');
+      wave?.remove();
+      wave = null;
+    };
+    const press = event => {
+      if (reduce.matches) return;
+      clear();
+      const rect = node.getBoundingClientRect();
+      const keyboard = event.type === 'click';
+      const x = keyboard ? .5 : clamp((event.clientX - rect.left) / rect.width, 0, 1);
+      const y = keyboard ? .5 : clamp((event.clientY - rect.top) / rect.height, 0, 1);
+      const radius = Math.hypot(Math.max(x, 1 - x) * rect.width, Math.max(y, 1 - y) * rect.height);
+      node.classList.add('pressing');
+      timer = setTimeout(() => node.classList.remove('pressing'), 165);
+      const ring = el('span', 'tile-wave');
+      wave = ring;
+      ring.style.left = `${100 * x}%`;
+      ring.style.top = `${100 * y}%`;
+      ring.style.width = '240px';
+      ring.style.height = '240px';
+      node.append(ring);
+      const motion = ring.animate([
+        { transform: 'scale(.075)', opacity: .95 }, { transform: `scale(${radius / 105})`, opacity: 0 }
+      ], { duration: 680, easing: 'cubic-bezier(.16,.56,.36,1)' });
+      motion.onfinish = () => { ring.remove(); if (wave === ring) wave = null; };
+    };
+    node.addEventListener('pointerdown', event => { if (event.isPrimary && event.button === 0) press(event); }, { passive: true });
+    node.addEventListener('click', event => { if (!event.detail) press(event); });
+    node.addEventListener('pointercancel', clear);
+    node.addEventListener('dragstart', clear);
+  }
+  const cachedRects = [];
+  function invalidateRects() {
+    for (let i = 0; i < cachedRects.length; i++) cachedRects[i].rect = null;
+  }
+  function interactiveSurfaces() {
+    $$('.glass, .magnetic').forEach(node => {
+      const card = node.classList.contains('glass');
+      const tile = node.classList.contains('highlight');
+      if (tile) tileFeedback(node);
+      const slot = { rect: null };
+      cachedRects.push(slot);
+      node.addEventListener('pointerenter', () => {
+        if (!canPoint()) return;
+        slot.rect = node.getBoundingClientRect();
+      }, { passive: true });
+      node.addEventListener('pointermove', event => {
+        if (!canPoint() || event.pointerType === 'touch') return;
+        const rect = slot.rect || (slot.rect = node.getBoundingClientRect());
+        if (!rect.width || !rect.height) return;
+        const x = (event.clientX - rect.left) / rect.width;
+        const y = (event.clientY - rect.top) / rect.height;
+        node.classList.add('tracking');
+        if (card) {
+          node.style.setProperty('--mx', `${x * 100}%`);
+          node.style.setProperty('--my', `${y * 100}%`);
+          node.style.setProperty('--rx', `${(y - .5) * -6.5}deg`);
+          node.style.setProperty('--ry', `${(x - .5) * 7.6}deg`);
+          if (tile) {
+            node.style.setProperty('--pan-x', `${(.5 - x) * 13}px`);
+            node.style.setProperty('--pan-y', `${(.5 - y) * 7}px`);
+            node.style.setProperty('--edge-light', `${125 + (x - y) * 74}deg`);
+          }
+        } else {
+          node.style.setProperty('--pull-x', `${(x - .5) * 12}px`);
+          node.style.setProperty('--pull-y', `${(y - .5) * 11}px`);
+        }
+      }, { passive: true });
+      const reset = () => {
+        slot.rect = null;
+        node.classList.remove('tracking');
+        for (const key of card ? ['--rx', '--ry'] : ['--pull-x', '--pull-y']) node.style.removeProperty(key);
+        if (tile) for (const key of ['--pan-x', '--pan-y', '--edge-light', '--mx', '--my']) node.style.removeProperty(key);
+      };
+      node.addEventListener('pointerleave', reset);
+      node.addEventListener('pointercancel', reset);
+    });
+  }
+  function manualCopy(value, label) {
+    hidePointer();
+    const field = $('#manual-copy');
+    field.value = value;
+    $('#copy-label').textContent = label;
+    manualDialog.showModal();
+    field.focus({ preventScroll: true });
+    field.select();
+  }
+  $('#manual-copy').addEventListener('click', event => event.target.select());
+  manualDialog.addEventListener('click', event => {
+    if (event.target === manualDialog) manualDialog.close();
+  });
+  async function copyText(value, label) {
+    let success = false;
+    if (navigator.clipboard?.writeText && document.featurePolicy?.allowsFeature('clipboard-write') !== false) {
+      try {
+        await navigator.clipboard.writeText(value);
+        success = true;
+      } catch {}
+    } else if (standardPage) {
+      const active = document.activeElement;
+      const field = el('textarea');
+      field.value = value;
+      field.readOnly = true;
+      field.style.position = 'fixed';
+      field.style.left = '0';
+      field.style.top = '0';
+      field.style.opacity = '0';
+      field.style.pointerEvents = 'none';
+      document.body.append(field);
+      field.focus({ preventScroll: true });
+      field.select();
+      field.setSelectionRange(0, value.length);
+      try { success = document.execCommand('copy'); } catch {}
+      field.remove();
+      active?.focus({ preventScroll: true });
+    }
+    if (success) {
+      notify('Đã sao chép ' + label);
+      cursorMessage('COPIED');
+    } else {
+      manualCopy(value, 'Sao chép ' + label);
+    }
+  }
+  let discordCopyTag = config.discord.tag;
+  const discordLive = {
+    synced: false,
+    monitored: false,
+    status: 'offline',
+    activityText: '',
+    lastSeen: Number(storage.read('discord.seen', '0')) || 0
+  };
+  function formatLastSeen(ts) {
+    if (!ts) return 'Offline';
+    const sec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+    if (sec < 60) return 'last seen just now';
+    if (sec < 3600) {
+      const m = Math.floor(sec / 60);
+      return `last seen ${m} minute${m === 1 ? '' : 's'} ago`;
+    }
+    if (sec < 86400) {
+      const h = Math.floor(sec / 3600);
+      return `last seen ${h} hour${h === 1 ? '' : 's'} ago`;
+    }
+    const d = Math.floor(sec / 86400);
+    return `last seen ${d} day${d === 1 ? '' : 's'} ago`;
+  }
+  function applyDiscordUser(user) {
+    if (!user || !user.id) return;
+    const avatarWrap = $('.presence .avatar');
+    if (avatarWrap && user.avatar) {
+      const ext = String(user.avatar).startsWith('a_') ? 'gif' : 'png';
+      const url = `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.${ext}?size=256`;
+      const img = new Image();
+      img.alt = '';
+      img.decoding = 'async';
+      img.onload = () => {
+        const old = avatarWrap.querySelector(':scope > svg, :scope > img:not(.avatar-deco)');
+        if (old) old.replaceWith(img);
+        else avatarWrap.prepend(img);
+      };
+      img.src = url;
+    }
+    if (avatarWrap) {
+      const asset = user.avatar_decoration_data?.asset;
+      let deco = avatarWrap.querySelector('.avatar-deco');
+      if (asset) {
+        const decoUrl = `https://cdn.discordapp.com/avatar-decoration-presets/${asset}.png?size=160&passthrough=true`;
+        if (!deco) {
+          deco = new Image();
+          deco.alt = '';
+          deco.className = 'avatar-deco';
+          deco.setAttribute('aria-hidden', 'true');
+          avatarWrap.append(deco);
+        }
+        if (deco.src !== decoUrl) deco.src = decoUrl;
+      } else if (deco) {
+        deco.remove();
+      }
+    }
+    if (user.banner && !config.images.discordBanner) {
+      const bExt = String(user.banner).startsWith('a_') ? 'gif' : 'png';
+      const bUrl = `https://cdn.discordapp.com/banners/${user.id}/${user.banner}.${bExt}?size=600`;
+      picture($('.presence .banner'), bUrl);
+    }
+    const display = user.global_name || user.username || config.discord.tag;
+    const username = user.username || config.discord.tag;
+    const handleEl = $('#handle');
+    if (handleEl) handleEl.textContent = display;
+    discordCopyTag = username;
+    const handleBtn = $('.presence .handle');
+    if (handleBtn) {
+      handleBtn.setAttribute('aria-label', 'Sao chép tên Discord ' + username);
+      handleBtn.setAttribute('title', '@' + username);
+    }
+    discordLive.synced = true;
+  }
+  function extractActivityText(activities) {
+    if (!Array.isArray(activities) || !activities.length) return '';
+    const custom = activities.find(a => a.type === 4 && a.state);
+    if (custom) return custom.state;
+    const spotify = activities.find(a => a.type === 2 && a.name === 'Spotify');
+    if (spotify && spotify.details) return `Listening ${spotify.details}`;
+    const game = activities.find(a => a.type === 0 && a.name);
+    if (game) return `Playing ${game.name}`;
+    return '';
+  }
+  function handleLanyardData(data) {
+    if (!data) return;
+    if (data.discord_user) applyDiscordUser(data.discord_user);
+    discordLive.monitored = true;
+    discordLive.status = data.discord_status || 'offline';
+    discordLive.activityText = discordLive.status === 'offline' ? '' : extractActivityText(data.activities);
+    if (discordLive.status !== 'offline') {
+      discordLive.lastSeen = Date.now();
+      storage.write('discord.seen', discordLive.lastSeen);
+    }
+    showPlayerState();
+  }
+  let lanyardSocket = null, lanyardHeartbeat = null, lanyardReconnect = null, seenTickTimer = null;
+  function connectLanyardSocket(discordId) {
+    if (!window.WebSocket || lanyardSocket || document.hidden) return;
+    try {
+      const ws = new WebSocket('wss://api.lanyard.rest/socket');
+      lanyardSocket = ws;
+      ws.addEventListener('message', ev => {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg.op === 1) {
+            clearInterval(lanyardHeartbeat);
+            const interval = msg.d?.heartbeat_interval || 30000;
+            lanyardHeartbeat = setInterval(() => {
+              if (ws.readyState === 1) ws.send(JSON.stringify({ op: 3 }));
+            }, interval);
+            ws.send(JSON.stringify({ op: 2, d: { subscribe_to_id: discordId } }));
+          } else if (msg.op === 0 && (msg.t === 'INIT_STATE' || msg.t === 'PRESENCE_UPDATE')) {
+            handleLanyardData(msg.d);
+          }
+        } catch {}
+      });
+      ws.addEventListener('close', () => {
+        clearInterval(lanyardHeartbeat);
+        lanyardSocket = null;
+        if (!document.hidden) {
+          clearTimeout(lanyardReconnect);
+          lanyardReconnect = setTimeout(() => connectLanyardSocket(discordId), 15000);
+        }
+      });
+      ws.addEventListener('error', () => { try { ws.close(); } catch {} });
+    } catch {}
+  }
+  function initDiscordSync() {
+    const match = /users\/(\d+)/.exec(config.social.discord || '');
+    const discordId = match?.[1];
+    if (!discordId || !standardPage) return;
+    clearInterval(seenTickTimer);
+    seenTickTimer = setInterval(() => {
+      if (!document.hidden && (discordLive.status === 'offline' || !discordLive.monitored) && discordLive.lastSeen > 0) {
+        showPlayerState();
+      }
+    }, 60000);
+    fetch(`https://japi.rest/discord/v1/user/${discordId}`, { cache: 'no-store' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(j => { if (j?.data) applyDiscordUser(j.data); })
+      .catch(() => {});
+    if (location.origin === 'https://nguyenparis.id.vn') {
+      fetch('https://nguyenparis-visits.nguyendz290.workers.dev/presence', { cache: 'no-store', credentials: 'omit' })
+        .then(r => (r.ok ? r.json() : null))
+        .then(data => {
+          if (!data) return;
+          if (Number.isFinite(data.lastSeen) && data.lastSeen > discordLive.lastSeen) {
+            discordLive.lastSeen = data.lastSeen;
+            storage.write('discord.seen', data.lastSeen);
+          }
+          if (data.monitored) {
+            discordLive.monitored = true;
+            if (data.status && !lanyardSocket) discordLive.status = data.status;
+          }
+          showPlayerState();
+        })
+        .catch(() => {});
+    }
+    fetch(`https://api.lanyard.rest/v1/users/${discordId}`, { cache: 'no-store' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(j => {
+        if (j?.success && j.data) {
+          handleLanyardData(j.data);
+          connectLanyardSocket(discordId);
+        }
+      })
+      .catch(() => {});
+  }
+  $('.handle').addEventListener('click', () => copyText(discordCopyTag, discordCopyTag));
+  likeBtn.addEventListener('click', event => {
+    const liked = likeBtn.getAttribute('aria-pressed') !== 'true';
+    likeBtn.setAttribute('aria-pressed', String(liked));
+    likesNode.textContent = liked ? '1' : '0';
+    storage.write('liked', Number(liked));
+    cursorMessage(liked ? 'LIKED' : 'LIKE');
+    notify(liked ? 'Đã thích trang này' : 'Đã bỏ thích');
+    if (!liked) return;
+    const origin = atClick(event);
+    for (let j = 0; j < 15; j++) {
+      const angle = -Math.PI / 2 + (Math.random() - .5) * 2.37, power = 40 + Math.random() * 88;
+      particle('heart', origin.x, origin.y, Math.cos(angle) * power * .78, Math.sin(angle) * power, 745 + Math.random() * 525, 6 + Math.random() * 13, j % 3 === 0 ? '#ff7da9' : '#ffb3cd');
+    }
+  });
+
+  const snowCanvas = $('#snow');
+  let snowContext;
+  let flakes = [];
+  const snowSprites = [];
+  function entranceParticles(c, w, h) {
+    const t = sceneTime, elapsed = t - departureTime;
+    if (entered && elapsed > 2.1) return;
+    c.save();
+    if (!entered || elapsed < .8) {
+      c.globalAlpha = entered ? 1 - elapsed / .8 : .88;
+      const distance = Math.min(w * .37, h * .64);
+      const phase = (t + .35) % 8.8;
+      if (phase < 1.85) {
+        const u = phase / 1.85;
+        meteor(c, w * .85 - distance * u, h * .016 + distance * u * .48, distance * .39, .77 * Math.sin(Math.PI * u) ** 2, true);
+      }
+      twinkle(c, w, h * .82, t);
+      c.globalAlpha *= .57;
+      petalBreeze(c, w, h, t * .52, w < 650 ? 11 : 24);
+    }
+    if (entered && gate.classList.contains('charged')) {
+      const span = Math.min(w * .55, h * .98);
+      for (let i = 0; i < lights.length; i++) {
+        const light = lights[i];
+        const k = clamp((elapsed - .18 - light.speed * 2) / (1.21 + .56 * light.size), 0, 1);
+        if (!k || k === 1) continue;
+        const a = light.phase, travel = (1 - (1 - k) ** 2) * (.44 + .82 * light.size);
+        const x = w * .502 + Math.cos(a) * span * travel;
+        const y = h * .727 - (.24 + .54 * Math.sin(a)) * h * travel + (k * k - k) * h * .5;
+        c.globalAlpha = Math.sin(k * Math.PI) * .89;
+        c.save();
+        c.translate(x, y);
+        c.rotate(a + k * 5);
+        const size = light.size * (1.25 + 1.6 * k);
+        c.scale(size, size * (.25 + .75 * Math.abs(Math.cos(a + k * 9))));
+        c.fillStyle = i % 3 ? '#ffcade' : '#fff0dc';
+        c.fill(driftingPetal);
+        c.restore();
+      }
+    }
+    c.restore();
+  }
+  function setSnow() {
+    const w = innerWidth, h = innerHeight;
+    snowContext = paper(snowCanvas, w, h, Math.min(devicePixelRatio, 1.5));
+    if (reduce.matches) { flakes = []; return; }
+    if (!snowSprites.length) {
+      for (let j = 0; j < 3; j++) {
+        const image = el('canvas');
+        const c = paper(image, 48, 48);
+        const radial = c.createRadialGradient(24, 24, 0, 24, 24, 24);
+        radial.addColorStop(0, '#fff');
+        radial.addColorStop(j === 0 ? .53 : .18, j === 2 ? '#ffffff7e' : '#ffffffec');
+        radial.addColorStop(1, '#ffffff00');
+        disc(c, 24, 24, 24, radial);
+        snowSprites.push(image);
+      }
+    }
+    const random = seededRandom(9902);
+    const count = clamp(Math.floor(w * h / 6900), 69, 280);
+    flakes = Array.from({ length: count }, (_, i) => {
+      const layer = i % 12 === 0 ? 2 : i % 3 === 0 ? 1 : 0;
+      return {
+        x: random(0, w), y: random(0, h), layer, phase: random(0, tau),
+        radius: [random(.63, 1.78), random(1.65, 3.24), random(4.8, 12.4)][layer],
+        alpha: [random(.35, .92), random(.3, .8), random(.14, .45)][layer],
+        speed: random(5.6, 16) + layer * 6.8, wind: random(-9, 4), vx: 0, vy: 0
+      };
+    });
+  }
+  function snowfall(dt, time) {
+    if (!snowContext || !flakes.length) return;
+    const c = snowContext;
+    const w = innerWidth, h = innerHeight, t = time * .001;
+    c.clearRect(0, 0, w, h);
+    if (!backgroundImage) entranceParticles(c, w, h);
+    const damping = Math.exp(-dt * .0045);
+    for (const f of flakes) {
+      const wind = Math.sin(t * .58 + f.phase + f.y * .004);
+      const drift = f.layer * 8 + 5;
+      let x = f.x - pointer.driftX * drift;
+      let y = f.y - pointer.driftY * drift;
+      if (pointer.visible) {
+        const dx = x - pointer.x, dy = y - pointer.y;
+        const field = Math.max(0, 1 - (dx * dx + dy * dy) / 11664);
+        f.vx += field * (pointer.vx * 36 + dx * .16) * dt * .016;
+        f.vy += field * pointer.vy * 21 * dt * .016;
+      }
+      f.vx *= damping;
+      f.vy *= damping;
+      f.x += (wind * 6.8 + f.wind + f.vx) * dt * .001;
+      f.y += (f.speed + f.vy) * dt * .001;
+      if (f.y > h + 27) f.y = -24;
+      if (f.x < -26) f.x = w + 24;
+      if (f.x > w + 26) f.x = -24;
+      c.globalAlpha = f.alpha * (.77 + Math.sin(t * .97 + f.phase) * .22);
+      c.drawImage(snowSprites[f.layer], x - f.radius, y - f.radius, f.radius * 2, f.radius * 2);
+    }
+    c.globalAlpha = 1;
+    pointer.vx *= Math.exp(-dt * .026);
+    pointer.vy *= Math.exp(-dt * .026);
+  }
+
+  function eveningLake(ctx, fgCtx, w, h) {
+    const random = seededRandom(3989), shore = .653 * h, sun = w * .38, unit = Math.min(w * 1.45, h);
+    ctx.fillStyle = ramp(ctx, 0, 0, 0, shore, ['#121034', '#352773', '#9659ba', '#ee7eaa', '#ffc47f']);
+    ctx.fillRect(0, 0, w, h);
+    glow(ctx, sun, shore * .77, w * .59, h * .45, '#ff9573', .61);
+    glow(ctx, w * .84, h * .24, w * .38, h * .41, '#7368ff', .72);
+    starField(ctx, w, h * .52, random, Math.ceil(w * h / 720), 1.6, '#fff5ff');
+    const r = Math.min(w * .122, h * .084);
+    lunarDisc(ctx, sun, h * .37, r, '#ffebcc');
+    for (let i = 0; i < 90; i++) {
+      const x = random(0, w), y = random(.2, .54) * h;
+      glow(ctx, x, y, random(.028, .24) * w, random(1, 8), i % 3 ? '#ffe9df' : '#ec93ff', random(.04, .29));
+    }
+    const layers = ['#a85d95', '#704889', '#483071', '#281d4e', '#171638'];
+    layers.forEach((color, i) => {
+      const line = x => {
+        const valley = .15 * Math.abs(x - .438) + .048 * Math.sin(x * 10 + i * 2);
+        return h * (.452 + i * .046 - valley + .19 * fractal(5.4 * x, i + 37));
+      };
+      ridge(ctx, w, shore, line, color, i * i * 1.46, random, 1.72);
+      glow(ctx, sun, shore, w * .64, h * .162, '#ffaeac', .54);
+    });
+    const templeX = .737 * w, templeY = shore - .044 * unit;
+    glow(ctx, templeX, templeY - .133 * unit, unit * .31, unit * .23, '#ffcab4', .61);
+    pagoda(ctx, templeX, templeY, unit * .287, '#1d1231');
+    for (const sign of [-1, 1]) {
+      pagoda(ctx, templeX + sign * unit * .097, templeY + unit * .02, unit * .107, '#221834');
+    }
+    ridge(ctx, w, shore + 1, x => shore - unit * (.016 + .066 * Math.exp(-((x - .74) ** 2) * 51) + .036 * fractal(x * 13, 29)), '#14102c', 14, random, 2);
+    for (let i = 0; i < w * .19; i++) {
+      const x = random(0, w), y = shore - random(2, 15);
+      const rad = random(.64, 2.33);
+      if (noise(x * .018, 62) < -.18) continue;
+      glow(ctx, x, y, rad * 6, rad * 4, '#ff9664', .72);
+      disc(ctx, x, y, rad, '#ffe6a6');
+    }
+    const depth = h - shore, res = ctx.canvas.height / h;
+    ctx.save();
+    ctx.translate(0, 2 * shore);
+    ctx.scale(1, -1);
+    ctx.drawImage(ctx.canvas, 0, (shore - depth) * res, ctx.canvas.width, depth * res, 0, shore - depth, w, depth);
+    ctx.restore();
+    ctx.fillStyle = ramp(ctx, 0, shore, 0, h, ['#39134365', '#4c287894', '#140e2fd9']);
+    ctx.fillRect(0, shore, w, depth);
+    for (let i = 0; i < w * 1.4; i++) {
+      const v = random(), x = random(0, w), length = random(2, 29) * (v + .18);
+      ctx.fillStyle = i % 2 ? '#ffd6ee1d' : '#0508223d';
+      ctx.fillRect(x, shore + v * depth, length, random(.27, 1.7));
+    }
+    glow(ctx, sun, shore + depth * .36, r * 1.74, depth, '#ff9b92', .7);
+    for (let i = 0; i < 280; i++) {
+      const d = random(), k = random(-1, 1), y = shore + depth * d;
+      const x = sun + k * r * (.46 + d * 1.86);
+      ctx.globalAlpha = (1 - k * k) * random(.05, .48) * (1 - .8 * d);
+      ctx.fillStyle = i % 2 ? '#fff2bd' : '#ffb4aa';
+      ctx.fillRect(x, y, random(3, 22) * (.38 + d), random(.5, 2.13));
+    }
+    ctx.globalAlpha = 1;
+    const branch = (points, size) => sakuraBranch(fgCtx, points.map((n, i) => n * (i % 2 ? h : w)), size * 1.12, size, 1.18, random, true);
+    const bloom = clamp(w / 69, 10, 24);
+    branch([-.02, .45, .05, .29, .117, .248, .167, .16, .24, .17, .286, .14], bloom);
+    branch([-.01, .13, .08, .057, .19, .093, .275, .027, .324, .054, .421, .038], bloom * 1.14);
+    branch([1.02, .29, .94, .238, .917, .144, .83, .116, .746, .047, .7, .077, .603, .034], bloom * 1.09);
+    branch([1.01, .965, .911, .86, .865, .868, .82, .82], bloom * 1.2);
+    branch([-.03, .84, .09, .906, .145, .885, .245, .933, .3, .913], bloom * 1.34);
+    fgCtx.fillStyle = ramp(fgCtx, 0, .72 * h, 0, h, ['#04051100', '#09071aab']);
+    fgCtx.fillRect(0, .72 * h, w, .28 * h);
+  }
+  const passage = $('#passage'), reel = $('.reel'), links = $('.destinations');
+  const reelArt = $('#reel-art'), reelType = $('#reel-type');
+  const passageTitle = $('#highlights-title');
+  const panorama = el('canvas'), panoramaBranches = el('canvas');
+  let film, lettering, geometry, frameKey, previousStep = -1, reelVisible = false, lastReelTime = -1;
+  function fitLettering() {
+    const c = lettering, { w, h } = geometry;
+    const title = config.highlightsTitle;
+    const style = getComputedStyle(passageTitle);
+    c.font = `800 128px ${style.fontFamily}`;
+    if ('letterSpacing' in c) c.letterSpacing = '-7.68px';
+    const text = c.measureText(title);
+    const width = Math.max(1, text.width);
+    const size = Math.min((w < h ? .85 : .58) * w / width, h * .23 / 128);
+    const baseline = (text.actualBoundingBoxAscent - text.actualBoundingBoxDescent) * .5;
+    links.style.removeProperty('--title-motion');
+    const target = passageTitle.getBoundingClientRect(), dest = links.getBoundingClientRect();
+    // Find a solid part of a central glyph to start the zoom inside the image.
+    const probe = el('canvas');
+    probe.width = Math.ceil(width);
+    probe.height = 160;
+    const brush = probe.getContext('2d', { willReadFrequently: true });
+    brush.font = c.font;
+    if ('letterSpacing' in c) brush.letterSpacing = c.letterSpacing;
+    brush.fillText(title, 0, 120);
+    const sample = brush.getImageData(0, 0, probe.width, probe.height).data;
+    let best = Infinity, center = width / 2, line = 120 - baseline;
+    for (let y = 26; y < 115; y += 2) {
+      for (let x = Math.floor(width * .28); x < width * .72; x += 2) {
+        const score = Math.hypot(x - width / 2, y - 120 + baseline);
+        if (score >= best) continue;
+        const at = (y * probe.width + x) * 4 + 3;
+        if ([-7, 0, 7].every(v => [-7, 0, 7].every(u => sample[at + (v * probe.width + u) * 4] > 248))) {
+          best = score;
+          center = x;
+          line = y;
+        }
+      }
+    }
+    Object.assign(geometry, { title, size, baseline, width, center, line, endScale: target.width / width, endX: target.left + target.width / 2, endY: target.top - dest.top + target.height / 2 });
+  }
+  function measurePassage() {
+    if (reduce.matches) return;
+    const w = reel.clientWidth, h = reel.clientHeight;
+    if (!w || !h) return;
+    const scale = Math.min(devicePixelRatio, 2, Math.sqrt(2700000 / (w * h)));
+    const key = `${w}:${h}:${scale}`;
+    const start = passage.offsetTop;
+    geometry = { w, h, scale, start, distance: Math.max(1, links.offsetTop - start) };
+    if (key !== frameKey) {
+      frameKey = key;
+      film = paper(reelArt, w, h, scale);
+      lettering = paper(reelType, w, h, scale);
+      panorama.width = 0;
+      panoramaBranches.width = 0;
+    }
+    fitLettering();
+    previousStep = -1;
+    syncPassage();
+  }
+  function paintPanorama() {
+    if (!geometry || panorama.width || reduce.matches) return;
+    const { w, h, scale } = geometry;
+    const unit = Math.max(w / 1650, Math.min(w / 690, h / 896));
+    const pw = w / unit, ph = h / unit, pScale = scale * unit;
+    eveningLake(paper(panorama, pw, ph, pScale), paper(panoramaBranches, pw, ph, pScale), pw, ph);
+  }
+  const passageGlints = (() => {
+    const random = seededRandom(4419);
+    return Array.from({ length: 145 }, (_, i) => {
+      const d = random() ** 1.15;
+      const zone = i < 96 ? 0 : i < 122 ? 1 : 2;
+      const center = zone === 0 ? .38 : zone === 1 ? .737 : random(.06, .94);
+      const spread = zone === 0 ? (.032 + d * .135) : zone === 1 ? (.018 + d * .045) : .02;
+      const offset = random(-1, 1) * random() * spread;
+      return {
+        uX: center + offset,
+        d,
+        spread,
+        offset: Math.abs(offset),
+        phase: random(0, tau),
+        speed: random(1.35, 3.6),
+        wFactor: random(.004, zone === 0 ? .028 : .016) * (.32 + d),
+        hPx: random(.55, 1.85) * (.45 + .75 * d),
+        warm: i % 3 === 0
+      };
+    });
+  })();
+  const passageLanterns = (() => {
+    const random = seededRandom(735);
+    return Array.from({ length: 64 }, (_, i) => ({
+      rFactor: .003 + .019 * (i / 64) ** 5,
+      start: random(),
+      uX: random(.025, .975),
+      idx: i
+    }));
+  })();
+  function animatePassage() {
+    if (!reelVisible || sceneTime - lastReelTime < .016) return;
+    lastReelTime = sceneTime;
+    paintPanorama();
+    const { w, h } = geometry, t = sceneTime;
+    const zoom = 1.025 + .018 * Math.sin(t * .23);
+    const width = w * zoom, height = h * zoom;
+    const pw = panorama.width, ph = panorama.height;
+    const shoreSrc = ph * .653, depthSrc = ph - shoreSrc;
+    const shore = height * .653, depth = height - shore;
+    const rows = 124, rowH = depth / rows, pad = height * .026;
+    film.save();
+    film.translate((w - width) * .45, (h - height) * .59);
+    film.drawImage(panorama, 0, 0, pw, shoreSrc + 1, 0, 0, width, shore + 1);
+    for (let i = 0; i < rows; i++) {
+      const d = i / rows, z = Math.log1p(d * 4.2) * 138;
+      const edge = Math.min(1, d * 14);
+      const swell = Math.sin(z * .21 - t * 1.72) + .56 * Math.sin(z * .91 - t * 2.32 + .7);
+      const ripple = Math.sin(z * 2.12 - t * 3.15 + swell * .92) + .58 * Math.sin(z * 3.55 + t * 2.78);
+      const dx = height * (.0028 + .012 * d) * (swell + .82 * ripple) * edge;
+      const syNorm = clamp(d + edge * (.0045 + .019 * d) * (swell * .86 + ripple * .74), 0, .995);
+      const sy = shoreSrc + syNorm * depthSrc;
+      film.drawImage(panorama, 0, sy, pw, Math.max(1.2, depthSrc / rows * 1.35), dx - pad, shore + i * rowH, width + pad * 2, rowH + .85);
+    }
+    for (let i = 0; i < passageGlints.length; i++) {
+      const g = passageGlints[i];
+      const phs = g.phase + t * g.speed;
+      const k = .5 + .5 * Math.cos(phs);
+      const falloff = 1 - Math.min(1, g.offset / (g.spread + .001)) * .65;
+      const alpha = k * k * .78 * falloff * (1 - g.d * .42);
+      if (alpha < .03) continue;
+      const wx = g.uX * width + Math.sin(phs * .63 + g.d * 9) * (2.2 + 9 * g.d);
+      const wy = shore + g.d * depth + Math.sin(phs) * (.6 + 2.4 * g.d);
+      film.globalAlpha = alpha;
+      film.fillStyle = g.warm ? '#fff3c4' : '#ffb8c9';
+      film.fillRect(wx, wy, width * g.wFactor * (.45 + .55 * k), g.hPx);
+    }
+    film.globalAlpha = 1;
+    twinkle(film, width, height, t);
+    const base = Math.min(w, h);
+    lanternSprite ||= lanternImage();
+    for (let i = 0; i < passageLanterns.length; i++) {
+      const l = passageLanterns[i];
+      const r = base * l.rFactor;
+      const phase = (l.start + t * (.018 + l.rFactor)) % 1;
+      const x = l.uX * width + r * 1.6 * Math.sin(t * .77 + l.idx);
+      const y = height * (.655 - phase * .73);
+      const alpha = Math.min(1, phase * 14, (1 - phase) * 8);
+      film.globalAlpha = alpha;
+      film.drawImage(lanternSprite, x - r * 4, y - r * 4, r * 8, r * 8);
+      if (phase < .5) {
+        film.globalAlpha = alpha * (.86 - 1.7 * phase);
+        const ryBase = height * 1.31 - y;
+        const rw = r * 1.4;
+        const rh = .88 + .036 * r;
+        const dr = r * .6;
+        for (let k = 0; k < 12; k++) {
+          const dx = dr * Math.sin(t * 3.86 + l.idx + k * 3.47);
+          film.fillStyle = k % 3 ? '#ffb1a298' : '#ffe6ad';
+          film.fillRect(x + dx - r * .7, ryBase + k * r * .25, rw, rh);
+        }
+      }
+    }
+    film.globalAlpha = 1;
+    const swayX = Math.sin(t * .41) * width * .0018;
+    film.drawImage(panoramaBranches, -pad * .4 + swayX, 0, width + pad * .8, height);
+    petalBreeze(film, width, height, t * .64, w < 700 ? 24 : 55);
+    film.restore();
+  }
+  const passageCache = {
+    inPassage: null, showingLinks: null, heading: '', spark: '', reveal: '',
+    lift: '', spread: '', reelOpacity: '', guide: '', dusk: '', progress: '', titleMotion: ''
+  };
+  const AUTO_TRIGGER_P = .785;
+  const AUTO_REARM_P = .70;
+  const autoScroll = { active: false, startY: 0, targetY: 0, startTime: 0, duration: 0, m0: 1.4, cancelUpAccum: 0 };
+  let autoElsewhereArmed = true, programmaticJump = false;
+  let lastScrollY = scrollY, lastSyncedScrollY = -1, lastScrollTime = 0, scrollVelocity = 0, lastUserDir = 0;
+  let touchActive = false, touchStartY = 0, touchLastY = 0, pendingTouchAuto = false;
+  let scrollDirty = false, scrollHitAt = 0, scrollSettleTimer = 0, lastShadeOpacity = '';
+  function hermiteEase(u, m0) {
+    const u2 = u * u, u3 = u2 * u;
+    return (m0 - 2) * u3 + (3 - 2 * m0) * u2 + m0 * u;
+  }
+  function startAutoElsewhere(now = performance.now()) {
+    if (!geometry || reduce.matches || autoScroll.active) return;
+    const startY = scrollY, targetY = links.offsetTop, dist = targetY - startY;
+    if (dist <= 2) {
+      autoElsewhereArmed = false;
+      return;
+    }
+    const lenisVel = smoothScroll ? Math.max(0, (smoothScroll.velocity || 0) * 60) : 0;
+    const v0 = clamp(Math.max(lenisVel, scrollVelocity), 220, 1400);
+    const durSec = clamp((1.95 * dist) / Math.max(v0, 280), .42, .9);
+    const m0 = clamp((v0 * durSec) / dist, .9, 2.35);
+    autoScroll.active = true;
+    autoScroll.startY = startY;
+    autoScroll.targetY = targetY;
+    autoScroll.startTime = now;
+    autoScroll.duration = durSec * 1000;
+    autoScroll.m0 = m0;
+    autoScroll.cancelUpAccum = 0;
+    autoElsewhereArmed = false;
+    pendingTouchAuto = false;
+  }
+  function cancelAutoScroll(syncLenis = true) {
+    const wasActive = autoScroll.active;
+    autoScroll.active = false;
+    autoScroll.cancelUpAccum = 0;
+    pendingTouchAuto = false;
+    if (wasActive && syncLenis && smoothScroll) {
+      smoothScroll.scrollTo(scrollY, { immediate: true, force: true });
+    }
+  }
+  function stepAutoScroll(now) {
+    if (!autoScroll.active) return;
+    const u = clamp((now - autoScroll.startTime) / autoScroll.duration, 0, 1);
+    const nextY = u >= 1
+      ? autoScroll.targetY
+      : autoScroll.startY + (autoScroll.targetY - autoScroll.startY) * hermiteEase(u, autoScroll.m0);
+    if (smoothScroll) smoothScroll.scrollTo(nextY, { immediate: true, force: true });
+    else window.scrollTo(0, nextY);
+    scrollDirty = true;
+    if (u >= 1) autoScroll.active = false;
+  }
+  function setStyleCached(target, prop, value, cacheKey) {
+    if (passageCache[cacheKey] !== value) {
+      passageCache[cacheKey] = value;
+      target.style.setProperty(prop, value);
+    }
+  }
+  function syncPassage() {
+    if (!geometry || !entered || reduce.matches || passage.hidden) return;
+    const { start, distance, h, w, size, title, width, baseline, center, line, endX, endY, endScale } = geometry;
+    const y = scrollY - start;
+    const p = clamp(y / distance, 0, 1);
+    // Hand off from the canvas cutout to the real heading once its fill is opaque.
+    const useHeading = p >= .813;
+    const visible = y > -h && !useHeading;
+    if (visible !== reelVisible) {
+      reelVisible = visible;
+      if (visible) { lastReelTime = -1; animatePassage(); }
+    }
+    const occluded = Boolean(entered && !reduce.matches && !passage.hidden && geometry && scrollY >= start + 1 && p <= .810);
+    if (occluded !== sceneryOccluded) {
+      sceneryOccluded = occluded;
+      if (!occluded) {
+        needsSceneryResume = true;
+        flushToneFilter(true);
+      }
+    }
+    if (p === previousStep) return;
+    previousStep = p;
+    const between = (a, b) => soften(clamp((p - a) / (b - a), 0, 1));
+    const inPlace = between(.676, .962), reveal = between(.795, 1);
+    const inPassage = p < 1;
+    if (passageCache.inPassage !== inPassage) {
+      passageCache.inPassage = inPassage;
+      page.classList.toggle('in-passage', inPassage);
+    }
+    const showingLinks = p > .88;
+    if (passageCache.showingLinks !== showingLinks) {
+      passageCache.showingLinks = showingLinks;
+      page.classList.toggle('showing-links', showingLinks);
+    }
+    setStyleCached(links, '--heading', useHeading ? '1' : '0', 'heading');
+    setStyleCached(links, '--spark', between(.943, 1).toFixed(4), 'spark');
+    setStyleCached(links, '--reveal', reveal.toFixed(4), 'reveal');
+    setStyleCached(links, '--lift', `${((1 - reveal) * h * .125).toFixed(2)}px`, 'lift');
+    setStyleCached(links, '--spread', (.947 + .053 * reveal).toFixed(4), 'spread');
+    const ro = (1 - between(.813, 1)).toFixed(4);
+    if (passageCache.reelOpacity !== ro) {
+      passageCache.reelOpacity = ro;
+      reel.style.opacity = ro;
+    }
+    setStyleCached(reel, '--guide', (between(0, .075) * (1 - between(.63, .777))).toFixed(4), 'guide');
+    setStyleCached(reel, '--dusk', (1 - between(0, .16)).toFixed(4), 'dusk');
+    setStyleCached(reel, '--progress', `${Math.min(100, p * 145).toFixed(2)}%`, 'progress');
+    const c = lettering;
+    c.clearRect(0, 0, w, h);
+    if (p < .096 || p === 1) return;
+    const progress = clamp((p - .096) / .515, 0, 1);
+    const depth = (1 - progress) ** 1.58;
+    const zoom = mix(size * Math.pow(Math.max(w, h) / (12 * size), depth), endScale, inPlace);
+    const focus = between(.36, .628);
+    const centerX = mix(w / 2, endX, inPlace);
+    const titleY = endY + (1 - p) * distance;
+    const centerY = mix(h / 2, titleY, inPlace);
+    c.save();
+    c.globalAlpha = between(.096, .16);
+    c.fillStyle = '#040307';
+    c.fillRect(0, 0, w, h);
+    if (useHeading) {
+      setStyleCached(links, '--title-motion', `translate(${(centerX - endX).toFixed(2)}px,${(centerY - titleY).toFixed(2)}px) scale(${(zoom / endScale).toFixed(4)})`, 'titleMotion');
+      c.restore();
+      return;
+    }
+    c.globalAlpha = 1;
+    c.translate(centerX, centerY);
+    c.scale(zoom, zoom);
+    c.globalCompositeOperation = 'destination-out';
+    const x = -mix(center, width / 2, focus), base = mix(120 - line, baseline, focus);
+    c.fillText(title, x, base);
+    c.globalCompositeOperation = 'source-over';
+    c.globalAlpha = .36 * between(.43, .643) + .64 * between(.686, .813);
+    c.fillStyle = '#f7f6f8';
+    c.fillText(title, x, base);
+    c.restore();
+  }
+  const shade = $('#shade');
+  const dashboard = $('.dashboard');
+  let pageOffset = 0, lastDraw = 0, lastAudioDraw = -100, lastSnow = 0;
+  let reducedTimer, sizeTimer;
+  function placeScenery() {
+    const p = reduce.matches ? 0 : pageOffset;
+    const x = pointer.driftX, y = pointer.driftY;
+    landscape.style.transform = `translate3d(${-x * 6}px,${-y * 5 - p * 17}px,0) scale(${1 + p * .057})`;
+    branches.style.transform = `translate3d(${-x * 13}px,${-y * 10 - p * 34}px,0) scale(${1 + p * .111})`;
+  }
+  function updateScrollPointer(now, force = false) {
+    if (!pointer.visible || sceneryOccluded || autoScroll.active) return;
+    if (!force && now - scrollHitAt < 120) return;
+    scrollHitAt = now;
+    pointer.lastTarget = document.elementFromPoint(pointer.x, pointer.y);
+    refreshCursor();
+  }
+  function checkAutoElsewhere(now, deltaY) {
+    if (!entered || reduce.matches || !geometry || passage.hidden) return;
+    const p = clamp((scrollY - geometry.start) / geometry.distance, 0, 1);
+    if (p < AUTO_REARM_P) {
+      autoElsewhereArmed = true;
+      pendingTouchAuto = false;
+      return;
+    }
+    if (programmaticJump || autoScroll.active || !autoElsewhereArmed) return;
+    if (p >= AUTO_TRIGGER_P && p < .992 && deltaY > .5 && lastUserDir >= 0) {
+      if (touchActive) {
+        pendingTouchAuto = true;
+      } else {
+        startAutoElsewhere(now);
+      }
+    }
+  }
+  function syncScroll(now = performance.now()) {
+    const curY = scrollY;
+    const deltaY = curY - lastScrollY;
+    const dtSec = lastScrollTime ? Math.max(.004, (now - lastScrollTime) / 1000) : .016;
+    if (Math.abs(deltaY) > .1) {
+      const instVel = deltaY / dtSec;
+      scrollVelocity = mix(scrollVelocity, instVel, .35);
+      if (!autoScroll.active && !programmaticJump) {
+        lastUserDir = deltaY > 0 ? 1 : -1;
+      }
+    } else {
+      scrollVelocity *= .6;
+    }
+    lastScrollY = curY;
+    lastSyncedScrollY = curY;
+    lastScrollTime = now;
+    invalidateRects();
+    pageOffset = clamp(curY / Math.max(innerHeight, 1), 0, 1);
+    syncPassage();
+    checkAutoElsewhere(now, deltaY);
+    const shadeOp = (pageOffset * .61).toFixed(3);
+    if (shadeOp !== lastShadeOpacity) {
+      lastShadeOpacity = shadeOp;
+      shade.style.opacity = shadeOp;
+    }
+    updateScrollPointer(now, false);
+    clearTimeout(scrollSettleTimer);
+    if (pointer.visible && !sceneryOccluded && !autoScroll.active) {
+      scrollSettleTimer = setTimeout(() => updateScrollPointer(performance.now(), true), 100);
+    }
+    placeScenery();
+  }
+  function flushScroll(time) {
+    scrollDirty = false;
+    syncScroll(time);
+    if (activeTimeline && window.ScrollTrigger) window.ScrollTrigger.update();
+  }
+  function frame(time) {
+    if (document.hidden) return;
+    if (reduce.matches) { syncMotion(); return; }
+    const dt = lastDraw ? clamp(time - lastDraw, 1, 54) : 16;
+    lastDraw = time;
+    if (autoScroll.active) stepAutoScroll(time);
+    else if (smoothScroll) smoothScroll.raf(time);
+    if (scrollDirty || autoScroll.active || scrollY !== lastSyncedScrollY) {
+      flushScroll(time);
+    }
+    animateScenery(dt);
+    if (reelVisible) animatePassage();
+    if (entered && previousStep > .795 && visibleTiles.size) animateTiles(dt);
+    moveCursor(dt);
+    if (!sceneryOccluded && (Math.abs(pointer.targetX - pointer.driftX) > .0005 || Math.abs(pointer.targetY - pointer.driftY) > .0005)) {
+      const follow = 1 - Math.exp(-dt / 252);
+      pointer.driftX = mix(pointer.driftX, pointer.targetX, follow);
+      pointer.driftY = mix(pointer.driftY, pointer.targetY, follow);
+      placeScenery();
+    }
+    if (time - lastSnow >= 15) {
+      if (!sceneryOccluded) snowfall(Math.min(time - lastSnow, 48), time);
+      lastSnow = time;
+    }
+    if (entered && engine.playing && time - lastAudioDraw > 59) {
+      if (!engine.dragging) progress();
+      if (pageOffset < .91 && !sceneryOccluded) meter();
+      lastAudioDraw = time;
+    }
+    animationFrame = requestAnimationFrame(frame);
+  }
+  function rendering() {
+    cancelAnimationFrame(animationFrame);
+    clearInterval(reducedTimer);
+    root.classList.toggle('scene-paused', document.hidden);
+    lastDraw = 0;
+    if (document.hidden) return;
+    if (reduce.matches) {
+      reducedTimer = setInterval(() => {
+        if (!reduce.matches) { syncMotion(); return; }
+        if (engine.playing && !engine.dragging) progress();
+      }, 320);
+    } else animationFrame = requestAnimationFrame(frame);
+  }
+  function teardownScroll() {
+    smoothScroll?.destroy();
+    smoothScroll = null;
+    activeTimeline?.revert();
+    activeTimeline = null;
+    revealObserver?.disconnect();
+    revealObserver = null;
+    $$('[data-reveal]').forEach(node => {
+      node.style.removeProperty('opacity');
+      node.style.removeProperty('translate');
+      node.style.removeProperty('visibility');
+    });
+  }
+  function setupScroll() {
+    if (!entered) return;
+    teardownScroll();
+    // Keep the same part of the links visible when the sticky scene is added or removed.
+    if (passage.hidden !== reduce.matches) {
+      const offset = scrollY - links.offsetTop;
+      const atLinks = offset >= -1 || (reduce.matches && scrollY >= passage.offsetTop);
+      passage.hidden = reduce.matches;
+      if (atLinks) window.scrollTo(0, links.offsetTop + Math.max(0, offset));
+    }
+    if (reduce.matches) {
+      reelVisible = false;
+      sceneryOccluded = false;
+      needsSceneryResume = true;
+      cancelAutoScroll(false);
+      page.classList.remove('in-passage', 'showing-links');
+      return;
+    }
+    measurePassage();
+    if (window.Lenis) {
+      smoothScroll = new window.Lenis({ smoothWheel: true, lerp: .105, syncTouch: false, autoRaf: false, wheelMultiplier: .9 });
+    }
+    if (window.gsap && window.ScrollTrigger) {
+      const { gsap, ScrollTrigger } = window;
+      gsap.registerPlugin(ScrollTrigger);
+      activeTimeline = gsap.context(() => {
+        gsap.to(dashboard, {
+          y: () => Math.min(90, innerHeight * .1), ease: 'none',
+          scrollTrigger: { trigger: '#home', start: 'top top', end: 'bottom 15%', scrub: .45, invalidateOnRefresh: true }
+        });
+        $$('[data-reveal]').forEach((node, i) => {
+          gsap.from(node, {
+            opacity: 0, y: 36, duration: .88, ease: 'power3.out', delay: i % 2 * .06, clearProps: 'opacity,transform',
+            scrollTrigger: { trigger: node, start: 'top 96%', once: true }
+          });
+        });
+        $$('.tile-content, .copy-links').forEach(node => {
+          gsap.from(node.children, {
+            y: 14, opacity: 0, stagger: .078, duration: .74, ease: 'power3.out', clearProps: 'opacity,transform',
+            scrollTrigger: { trigger: node, start: 'top 98%', once: true }
+          });
+        });
+      });
+      ScrollTrigger.refresh();
+    } else if ('IntersectionObserver' in window) {
+      revealObserver = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const node = entry.target;
+          node.style.removeProperty('opacity');
+          node.animate([{ opacity: 0, translate: '0 30px' }, { opacity: 1, translate: '0 0' }], { duration: 720, easing: 'cubic-bezier(.2,.7,.24,1)' });
+          revealObserver.unobserve(node);
+        }
+      }, { threshold: .01 });
+      $$('[data-reveal]').forEach(node => {
+        node.style.opacity = '0';
+        revealObserver.observe(node);
+      });
+    }
+  }
+  let jumpTimer;
+  function jumpTo(selector) {
+    cancelAutoScroll(false);
+    clearTimeout(jumpTimer);
+    programmaticJump = true;
+    autoElsewhereArmed = selector !== '#elsewhere';
+    const destination = $(selector);
+    const target = selector === '#home' ? mute : destination.querySelector('a');
+    const finish = () => {
+      programmaticJump = false;
+      target?.focus({ preventScroll: true });
+    };
+    if (smoothScroll) {
+      // Native keyboard focus can move the viewport before Lenis sees a scroll event.
+      smoothScroll.reset();
+      if (selector === '#elsewhere') smoothScroll.scrollTo(links.offsetTop, { duration: 2.95, easing: soften, onComplete: finish });
+      else smoothScroll.scrollTo(0, { duration: 1.25, onComplete: finish });
+    } else {
+      destination.scrollIntoView({ behavior: reduce.matches ? 'instant' : 'smooth', block: 'start' });
+      jumpTimer = setTimeout(() => { programmaticJump = false; }, reduce.matches ? 50 : 900);
+      target?.focus({ preventScroll: true });
+    }
+  }
+  for (const link of $$('.cue, .back-top')) {
+    link.addEventListener('click', event => {
+      event.preventDefault();
+      jumpTo(link.getAttribute('href'));
+    });
+  }
+  links.addEventListener('focusin', event => {
+    if (!entered || reduce.matches || !geometry || !event.target.matches(':focus-visible')) return;
+    cancelAutoScroll(false);
+    const top = links.offsetTop;
+    if (scrollY < top) {
+      window.scrollTo(0, top);
+      smoothScroll?.reset();
+    }
+    syncScroll();
+  });
+  let entryHold, entryFrame, entryTimer, entryKey, soundOnRelease;
+  function showCharge(value, stage) {
+    const percent = value * 100;
+    gateMeter.style.setProperty('--charge', `${percent.toFixed(3)}%`);
+    const label = `${Math.floor(percent)}%`;
+    if (gatePercent.textContent !== label) gatePercent.textContent = label;
+    if (gateStage.textContent === stage) return;
+    gateStage.textContent = stage;
+    if (!reduce.matches && stage !== gateIdle) {
+      gateStage.animate([{ opacity: .25, transform: 'translateY(3px)' }, { opacity: 1, transform: 'none' }], { duration: 180, easing: 'ease-out' });
+    }
+  }
+  function resetOpening(complete = false) {
+    cancelAnimationFrame(entryFrame);
+    clearTimeout(entryTimer);
+    releaseCharge(complete);
+    const id = entryHold?.id;
+    entryHold = null;
+    if (!complete && id !== undefined && gate.hasPointerCapture(id)) gate.releasePointerCapture(id);
+    document.body.classList.remove('opening');
+    gate.classList.toggle('charged', complete);
+    showCharge(complete ? 1 : 0, complete ? 'Chào bạn!' : gateIdle);
+  }
+  function cancelOpening() {
+    if (entryHold) resetOpening();
+    entryKey = null;
+    soundOnRelease = undefined;
+  }
+  function unlockSound() {
+    try {
+      if (!engine.local || window.AudioContext || window.webkitAudioContext) audioGraph();
+      if (engine.context?.state === 'suspended') engine.context.resume().catch(() => {});
+    } catch {}
+  }
+  function finishOpening() {
+    if (!entryHold || entered) return;
+    if (document.hidden) { cancelOpening(); return; }
+    const { id, touch, keyboard } = entryHold;
+    if (touch) soundOnRelease = id;
+    resetOpening(true);
+    enter(!touch, keyboard);
+  }
+  function fillMeter() {
+    if (!entryHold) return;
+    const value = (performance.now() - entryHold.start) / gateDuration;
+    if (value >= 1) { finishOpening(); return; }
+    showCharge(value, value < .35 ? 'Đang mở lối' : value < .7 ? 'Giữ thêm chút nhé' : 'Sắp xong rồi');
+    entryFrame = requestAnimationFrame(fillMeter);
+  }
+  function beginOpening(input) {
+    if (entered || entryHold || document.hidden) return;
+    entryHold = input;
+    input.start = performance.now();
+    document.body.classList.add('opening');
+    entryTimer = setTimeout(finishOpening, gateDuration);
+    showCharge(0, 'Đang mở lối');
+    entryFrame = requestAnimationFrame(fillMeter);
+    if (config.holdSound || !input.touch) unlockSound();
+    try { chargeSound(input); } catch {}
+  }
+  function releaseOpening() {
+    if (!entryHold) return;
+    if (performance.now() - entryHold.start >= gateDuration) finishOpening();
+    else resetOpening();
+  }
+  gate.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || !event.isPrimary || entered || entryHold) return;
+    gate.setPointerCapture(event.pointerId);
+    beginOpening({ id: event.pointerId, touch: event.pointerType !== 'mouse' });
+  });
+  gate.addEventListener('pointermove', event => {
+    if (entryHold?.id !== event.pointerId) return;
+    const { clientX: x, clientY: y } = event;
+    if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) cancelOpening();
+  }, { passive: true });
+  document.addEventListener('pointerup', event => {
+    if (entryHold?.id === event.pointerId) releaseOpening();
+    if (soundOnRelease === event.pointerId) {
+      soundOnRelease = undefined;
+      if (!document.hidden) startMusic();
+    }
+  });
+  gate.addEventListener('touchend', event => {
+    if (event.cancelable) event.preventDefault();
+    if (entered && engine.playing && engine.context?.state === 'suspended') unlockSound();
+  }, { passive: false });
+  for (const type of ['pointercancel', 'lostpointercapture']) {
+    gate.addEventListener(type, event => {
+      if (entryHold?.id === event.pointerId || (type === 'pointercancel' && soundOnRelease === event.pointerId)) cancelOpening();
+    });
+  }
+  gate.addEventListener('contextmenu', event => event.preventDefault());
+  gate.addEventListener('click', event => {
+    if (!event.detail && !event.pointerType) beginOpening({ keyboard: true });
+  });
+  window.addEventListener('pagehide', cancelOpening);
+  function enter(withSound, keyboard = false) {
+    if (entered) return;
+    entered = true;
+    departureTime = sceneTime;
+    cycleAt = sceneTime + .85;
+    if (withSound) {
+      const token = engine.token;
+      nextPaint(() => {
+        if (token === engine.token && !document.hidden) startMusic();
+      });
+    }
+    setTimeout(prepareTapes, reduce.matches ? 0 : 1450);
+    window.scrollTo(0, 0);
+    countVisit();
+    gate.inert = true;
+    page.inert = false;
+    root.classList.remove('locked');
+    document.body.classList.add('entered', 'departing');
+    const charged = gate.classList.contains('charged');
+    if (!reduce.matches) {
+      // Let the flash peak before the browser paints the glass cards for the first time.
+      if (charged) {
+        page.style.opacity = '0';
+        setTimeout(() => page.style.removeProperty('opacity'), 540);
+      }
+      $$('[data-intro]').forEach((node, i) => {
+        const side = innerWidth < 760 ? 0 : node.closest('.hero-left') ? -1 : node.closest('.deck') ? 1 : 0;
+        node.animate([
+          { opacity: 0, translate: side ? `${side * 3.7}vw 0` : '0 18px', scale: .966 },
+          { opacity: 1, translate: '0 0', scale: 1 }
+        ], { duration: 1040, delay: (charged ? 620 : 140) + i * 46, easing: 'cubic-bezier(.22,.85,.22,1)', fill: 'backwards' });
+      });
+    } else drawReflection(sceneTime + 2);
+    setTimeout(() => { gate.hidden = true; }, reduce.matches ? 0 : charged ? 1360 : 980);
+    setTimeout(() => document.body.classList.remove('departing'), reduce.matches ? 0 : 2200);
+    if (keyboard) mute.focus({ preventScroll: true });
+    if (pointer.visible) {
+      pointer.lastTarget = document.elementFromPoint(pointer.x, pointer.y);
+      refreshCursor();
+    }
+    updateTyping();
+    marquee();
+    setupScroll();
+    syncScroll();
+    if (!reduce.matches) setTimeout(() => {
+      if (document.hidden || reduce.matches || panorama.width) return;
+      if ('requestIdleCallback' in window) requestIdleCallback(paintPanorama);
+      else paintPanorama();
+    }, 2200);
+  }
+  document.addEventListener('keyup', event => {
+    if (event.key !== entryKey) return;
+    event.preventDefault();
+    entryKey = null;
+    releaseOpening();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Tab') hidePointer();
+    if (entryKey && event.key === entryKey) { event.preventDefault(); return; }
+    if (manualDialog.open) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented || event.repeat) return;
+    if (!entered) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        cancelOpening();
+        enter(false, true);
+      } else if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        if (!entryHold) {
+          entryKey = event.key;
+          beginOpening({ keyboard: true });
+        }
+      }
+      return;
+    }
+    if (event.key === 'Escape') {
+      stopHold();
+      if (toast.classList.contains('visible')) toast.classList.remove('visible');
+      else if (volumeBox.contains(document.activeElement) || volumeBox.classList.contains('open')) {
+        volumeBox.classList.remove('open');
+        document.activeElement.blur();
+      } else pauseMusic();
+    } else if (event.key === 'ArrowUp' || event.key === 'PageUp' || event.key === 'Home') {
+      lastUserDir = -1;
+      cancelAutoScroll();
+    } else if (event.key === 'ArrowDown' || event.key === 'PageDown') {
+      lastUserDir = 1;
+    } else if (event.key === ' ' && event.target.closest('a')) {
+      event.preventDefault();
+      event.target.closest('a').click();
+    } else if (event.key === ' ' && !event.target.closest('button, input, a, [role=button], textarea')) {
+      event.preventDefault();
+      toggleMusic();
+    }
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      hidePointer();
+      stopHold();
+      cancelOpening();
+      cancelAutoScroll();
+      clearTimeout(clockTimer);
+      clearTimeout(scrollSettleTimer);
+    } else {
+      syncClock();
+      if (!engine.dragging) progress();
+      prepareTapes();
+      syncScroll();
+    }
+    if (reducedActive !== reduce.matches) syncMotion();
+    else {
+      updateTyping();
+      rendering();
+    }
+  });
+  function syncMotion() {
+    if (reducedActive === reduce.matches) return;
+    reducedActive = reduce.matches;
+    cancelAutoScroll(false);
+    hidePointer();
+    $$('.tracking').forEach(node => {
+      node.classList.remove('tracking');
+      for (const prop of ['--pull-x', '--pull-y', '--rx', '--ry', '--pan-x', '--pan-y', '--edge-light', '--mx', '--my']) node.style.removeProperty(prop);
+    });
+    pointer.driftX = pointer.driftY = 0;
+    selectionState();
+    setAccent(accent);
+    setSnow();
+    showPlayerState();
+    updateTyping();
+    setupScroll();
+    syncScroll();
+    rendering();
+  }
+  reduce.addEventListener('change', syncMotion);
+  fine.addEventListener('change', () => { hidePointer(); selectionState(); });
+  window.addEventListener('wheel', event => {
+    if (event.deltaY > 0) lastUserDir = 1;
+    else if (event.deltaY < 0) lastUserDir = -1;
+    if (autoScroll.active) {
+      if (event.deltaY < 0) {
+        autoScroll.cancelUpAccum += -event.deltaY;
+        if (event.deltaY < -4 || autoScroll.cancelUpAccum >= 18) {
+          cancelAutoScroll();
+        }
+      } else if (event.deltaY > 0) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    }
+  }, { passive: false, capture: true });
+  window.addEventListener('touchstart', event => {
+    if (!event.touches.length) return;
+    touchActive = true;
+    touchStartY = touchLastY = event.touches[0].clientY;
+    pendingTouchAuto = false;
+  }, { passive: true });
+  window.addEventListener('touchmove', event => {
+    if (!event.touches.length) return;
+    const y = event.touches[0].clientY;
+    const dy = y - touchLastY;
+    touchLastY = y;
+    if (dy < -1) lastUserDir = 1;
+    else if (dy > 1) lastUserDir = -1;
+    if (autoScroll.active && dy > 4) {
+      cancelAutoScroll();
+    }
+  }, { passive: true });
+  const endTouch = () => {
+    touchActive = false;
+    if (pendingTouchAuto && entered && !reduce.matches && geometry && !passage.hidden && !programmaticJump) {
+      const p = clamp((scrollY - geometry.start) / geometry.distance, 0, 1);
+      if (p >= AUTO_TRIGGER_P && p < .992 && lastUserDir > 0) {
+        startAutoElsewhere(performance.now());
+      }
+    }
+    pendingTouchAuto = false;
+  };
+  window.addEventListener('touchend', endTouch, { passive: true });
+  window.addEventListener('touchcancel', endTouch, { passive: true });
+  window.addEventListener('scroll', () => {
+    if (reduce.matches || document.hidden) syncScroll();
+    else scrollDirty = true;
+  }, { passive: true });
+  window.addEventListener('resize', () => {
+    cancelAutoScroll(false);
+    invalidateRects();
+    clearTimeout(sizeTimer);
+    sizeTimer = setTimeout(() => {
+      drawScenery();
+      setSnow();
+      if (entered) measurePassage();
+      syncScroll();
+      marquee();
+    }, 155);
+  }, { passive: true });
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  loadEnhancements();
+  populate();
+  setAccent(0);
+  syncClock();
+  readLikes();
+  drawScenery();
+  if (config.images.background) {
+    const custom = new Image();
+    custom.onload = () => { backgroundImage = custom; drawScenery(); };
+    custom.src = config.images.background;
+  }
+  setSnow();
+  interactiveSurfaces();
+  updateLevel();
+  chooseTrack(0);
+  rendering();
+  nextPaint(() => {
+    const banner = $('#banner');
+    if (banner) illustration(banner, 'banner', 460, 177, 2);
+    prepareTapes();
+  });
+  if ('ResizeObserver' in window) new ResizeObserver(marquee).observe($('.track-window'));
+  document.fonts?.ready.then(marquee);
+  document.fonts?.addEventListener('loadingdone', () => { if (entered) measurePassage(); });
+  async function prepareExtras() {
+    while (entryHold || document.body.classList.contains('departing')) {
+      await new Promise(resolve => setTimeout(resolve, 180));
+    }
+    const tiles = new WeakMap();
+    const visible = (node, show) => {
+      node.classList.toggle('in-view', show);
+      const tile = tiles.get(node.querySelector('canvas.tile-art'));
+      if (!tile) return;
+      if (show) visibleTiles.add(tile);
+      else visibleTiles.delete(tile);
+    };
+    const observer = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
+      for (const entry of entries) visible(entry.target, entry.isIntersecting);
+    }) : null;
+    for (const node of $$('.highlight')) {
+      await releaseThread();
+      const canvas = node.querySelector('canvas.tile-art');
+      if (canvas) {
+        const w = 540, h = node.matches(':first-child') ? 363 : 195;
+        const scene = canvas.dataset.scene, base = el('canvas');
+        const tile = { c: paper(canvas, w, h, 1.42), base, scene, windows: [], w, h, time: 0, last: 0 };
+        illustration(base, scene, w, h, 1.42, tile);
+        tiles.set(canvas, tile);
+        drawTile(tile);
+      }
+      if (observer) observer.observe(node);
+      else visible(node, true);
+    }
+  }
+  if ('requestIdleCallback' in window) requestIdleCallback(prepareExtras, { timeout: 1000 });
+  else setTimeout(prepareExtras, 150);
+  initDiscordSync();
+  // Anti-inspect, shortcut blocker & docked DevTools shield
+  (() => {
+    const shield = $('#shield-lock');
+    let shieldActive = false;
+    const stop = e => { e.preventDefault(); e.stopImmediatePropagation(); };
+    document.addEventListener('contextmenu', stop, { capture: true });
+    document.addEventListener('dragstart', e => {
+      if (!e.target?.closest?.('input[type="range"]')) stop(e);
+    }, { capture: true });
+    window.addEventListener('keydown', e => {
+      const k = (e.key || '').toLowerCase();
+      const ctrl = e.ctrlKey || e.metaKey;
+      if (
+        e.key === 'F12' || e.keyCode === 123 ||
+        (ctrl && !e.shiftKey && !e.altKey && (k === 'u' || k === 's' || k === 'p')) ||
+        (((e.ctrlKey && e.shiftKey) || (e.metaKey && e.altKey)) && (k === 'i' || k === 'j' || k === 'c' || k === 'k'))
+      ) {
+        stop(e);
+      }
+    }, { capture: true });
+    let baseOuterW = outerWidth, baseOuterH = outerHeight;
+    let baseDw = outerWidth - innerWidth, baseDh = outerHeight - innerHeight;
+    let baseDpr = devicePixelRatio || 1;
+    setInterval(() => {
+      if (document.hidden || !fine.matches || document.fullscreenElement) return;
+      const dpr = devicePixelRatio || 1;
+      const dw = outerWidth - innerWidth;
+      const dh = outerHeight - innerHeight;
+      // Reset baseline if the user resized the window or changed browser zoom
+      if (
+        Math.abs(dpr - baseDpr) > .01 ||
+        Math.abs(outerWidth - baseOuterW) > 30 ||
+        Math.abs(outerHeight - baseOuterH) > 30
+      ) {
+        baseDpr = dpr;
+        baseOuterW = outerWidth;
+        baseOuterH = outerHeight;
+        baseDw = dw;
+        baseDh = dh;
+        if (shieldActive) {
+          shieldActive = false;
+          if (shield) shield.hidden = true;
+          page.style.removeProperty('visibility');
+          if (entered) page.inert = false;
+        }
+        return;
+      }
+      // Shrink baseline if user closed a sidebar/panel
+      if (!shieldActive) {
+        if (dw < baseDw) baseDw = dw;
+        if (dh < baseDh) baseDh = dh;
+      }
+      const open = (dw - baseDw > 180) || (dh - baseDh > 180);
+      if (open === shieldActive) return;
+      shieldActive = open;
+      if (shield) shield.hidden = !open;
+      if (open) {
+        page.inert = true;
+        page.style.visibility = 'hidden';
+        if (engine.playing) pauseMusic();
+      } else {
+        page.style.removeProperty('visibility');
+        if (entered) page.inert = false;
+      }
+    }, 600);
+  })();
+})();
